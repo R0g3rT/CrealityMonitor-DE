@@ -171,7 +171,7 @@ public static partial class L10n
         ["Set up Creality Monitor"] = "Creality Monitor einrichten",
 
         // Einstellungen
-        ["Language"] = "Sprache", ["System default"] = "Wie Windows", ["Notifications"] = "Benachrichtigungen", ["Controls"] = "Steuerung",
+        ["Language"] = "Sprache", ["Notifications"] = "Benachrichtigungen", ["Controls"] = "Steuerung",
         ["Serial number"] = "Seriennummer", ["IP address"] = "IP-Adresse", ["Updates"] = "Updates", ["Desktop widgets"] = "Desktop-Widgets",
         ["Creality Monitor watches all of them at once."] = "Creality Monitor überwacht alle gleichzeitig.",
         ["Print finished"] = "Druck fertig", ["Print started"] = "Druck gestartet", ["Print failed"] = "Druck fehlgeschlagen",

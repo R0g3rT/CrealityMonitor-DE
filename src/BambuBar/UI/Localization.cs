@@ -95,7 +95,7 @@ public static partial class L10n
         ["Print finished"] = "打印完成", ["Print failed, canceled or an error"] = "打印失败、打印终止或出错",
         ["Print paused (filament runout, user)"] = "打印已暂停（断料或用户操作）", ["Print started"] = "打印开始",
         ["Ask before stopping a print"] = "停止打印前询问", ["Desktop widgets"] = "桌面组件",
-        ["Language"] = "语言", ["System default"] = "跟随系统", ["中文"] = "中文", ["English"] = "English",
+        ["Language"] = "语言", ["中文"] = "中文", ["English"] = "English",
         ["Current: Chinese"] = "当前：中文", ["Current: English"] = "当前：英文",
         ["No printer"] = "无打印机", ["Set up to begin"] = "完成设置后开始",
         ["Connected"] = "已连接", ["Unknown"] = "未知", ["Open Startup Apps"] = "打开启动应用",

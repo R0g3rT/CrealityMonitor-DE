@@ -1,6 +1,6 @@
 # Creality Monitor – deutsche Fassung (inoffiziell)
 
-**Version:** `1.6.0-de.1` = Creality Monitor 1.6.0 + deutscher Stand 1
+**Version:** `1.6.0-de.2` = Creality Monitor 1.6.0 + deutscher Stand 2
 **Gepflegt von:** R0g3rT
 **Lizenz:** MIT (wie Creality Monitor und Bambu Bar)
 
@@ -9,7 +9,7 @@ deutsche Oberfläche und behebt einige Schwächen des Originals.
 
 ## Versionsschema
 
-`<Creality-Version>-de.<Nummer>`, z. B. `1.6.0-de.1`. Die Nummer steigt bei jeder neuen Fassung.
+`<Creality-Version>-de.<Nummer>`, z. B. `1.6.0-de.2`. Die Nummer steigt bei jeder neuen Fassung.
 Beides steht in `Directory.Build.props`; Programm und Installer lesen es von dort.
 
 ## Worauf die Fassung aufbaut
@@ -24,7 +24,7 @@ Weitere Bestandteile (.NET, WebView2, go2rtc, Windows Toolkit) mit ihren Lizenze
 
 ## Änderungen gegenüber Creality Monitor 1.6.0
 
-- Deutsche Oberfläche (`src/BambuBar/UI/Localization.German.cs`) und deutsche Texte zu 421 Druckerfehlern (`src/BambuBar.Core/Resources/creality-errors-german.json`); Sprachwahl Windows / Deutsch / English / 中文
+- Deutsche Oberfläche (`src/BambuBar/UI/Localization.German.cs`) und deutsche Texte zu 421 Druckerfehlern (`src/BambuBar.Core/Resources/creality-errors-german.json`); Sprachwahl Deutsch / English / 中文 (beim ersten Start nach Windows-Sprache)
 - Schalter „Abgelaufene Creality-Zertifikate akzeptieren“ (Standard: aus). Herkunft des Zertifikats, Verwendungszweck, Identität des Druckers und die Übereinstimmung von HTTPS- und WSS-Zertifikat werden weiterhin geprüft
 - Meldungen zu abgelehnten Zertifikaten nennen den Grund
 - Restmenge je CFS-Fach in Prozent (Feld `percent` des Druckers)

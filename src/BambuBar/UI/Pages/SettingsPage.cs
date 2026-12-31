@@ -59,7 +59,7 @@ public sealed class SettingsPage : ContentControl
         var groups = new List<UIElement?> { PageHeader("Settings") };
         groups.Add(Printers());
         groups.Add(Group("Language", Icon.Sliders,
-            Row(8, LanguageButton("System default", null), LanguageButton("Deutsch", "de"), LanguageButton("English", "en"), LanguageButton("中文", "zh"))));
+            Row(8, LanguageButton("Deutsch", "de"), LanguageButton("English", "en"), LanguageButton("中文", "zh"))));
         if (Store.Config is { } config) groups.Add(Printer(config));
         groups.Add(TrayGroup());
         groups.Add(Group("Notifications", Icon.Bell,
@@ -87,8 +87,8 @@ public sealed class SettingsPage : ContentControl
         return Column(22, [.. groups]);
     }
 
-    private static FrameworkElement LanguageButton(string title, string? language) =>
-        Push(title, () => L10n.SetLanguage(language), accent: SettingsStore.Shared.GetString("language") == language, small: true);
+    private static FrameworkElement LanguageButton(string title, string language) =>
+        Push(title, () => L10n.SetLanguage(language), accent: L10n.Language == language, small: true);
 
     private static FrameworkElement Printers()
     {

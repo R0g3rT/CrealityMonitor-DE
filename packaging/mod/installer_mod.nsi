@@ -1,5 +1,5 @@
 ; Installer fuer die inoffizielle deutsche Fassung von Creality Monitor.
-; Aufruf: makensis /DVERSION=1.6.0-de.1 /DSRCDIR=<Paketordner> /DOUTFILE=<setup.exe> installer_mod.nsi
+; Aufruf: makensis /DVERSION=1.6.0-de.2 /DSRCDIR=<Paketordner> /DOUTFILE=<setup.exe> installer_mod.nsi
 ; Eigener Name, Ordner und Registry-Schluessel: ein installierter originaler Creality Monitor bleibt unberuehrt.
 
 Unicode True

@@ -8,7 +8,7 @@ the desktop – directly over your own network, no cloud account needed.
 >
 > 🇩🇪 **Deutsche Fassung:** [README.de.md](README.de.md)
 
-**Current version:** `1.6.0-de.1` (Creality Monitor 1.6.0 + German release 1) · Windows x64
+**Current version:** `1.6.0-de.2` (Creality Monitor 1.6.0 + German release 2) · Windows x64
 
 ---
 
@@ -29,7 +29,7 @@ Full list of changes, origins and licenses (German): **[MOD_NOTICE.md](MOD_NOTIC
 
 ## Installation
 
-1. Download **`CrealityMonitor_1.6.0-de.1_Setup.exe`** from [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) and run it.
+1. Download **`CrealityMonitor_1.6.0-de.2_Setup.exe`** from [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) and run it.
    Alternatively use the portable ZIP: unpack anywhere and start `CrealityMonitor.exe`.
 2. The installer is not code-signed. If Windows SmartScreen shows a warning: **More info → Run anyway**.
 3. It installs to `Program Files\Creality Monitor Deutsch` with its own start-menu entry and uninstaller.

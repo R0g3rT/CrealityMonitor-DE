@@ -8,7 +8,7 @@ von Windows – direkt über das eigene Netzwerk, ohne Cloud-Konto.
 >
 > 🇬🇧 **English version:** [README.md](README.md)
 
-**Aktuelle Version:** `1.6.0-de.1` (Creality Monitor 1.6.0 + deutscher Stand 1) · Windows x64
+**Aktuelle Version:** `1.6.0-de.2` (Creality Monitor 1.6.0 + deutscher Stand 2) · Windows x64
 
 ---
 
@@ -29,7 +29,7 @@ Vollständige Liste, Herkunft und Lizenzen: **[MOD_NOTICE.md](MOD_NOTICE.md)**
 
 ## Installation
 
-1. **`CrealityMonitor_1.6.0-de.1_Setup.exe`** unter [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) herunterladen und ausführen.
+1. **`CrealityMonitor_1.6.0-de.2_Setup.exe`** unter [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) herunterladen und ausführen.
    Alternativ die portable ZIP: irgendwohin entpacken und `CrealityMonitor.exe` starten.
 2. Der Installer ist nicht digital signiert. Zeigt Windows „Der Computer wurde durch Windows geschützt“:
    **Weitere Informationen → Trotzdem ausführen**.
