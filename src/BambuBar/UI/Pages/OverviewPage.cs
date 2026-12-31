@@ -24,7 +24,7 @@ public sealed class OverviewPage : ContentControl
     public OverviewPage()
     {
         Focusable = false;
-        Content = new Live(() => (Store.Current?.Id, Store.Status, Store.Phase, Store.Config, Store.ChamberLightOn, Store.Speed, Store.Toast, _name.IsEditing),
+        Content = new Live(() => (Store.Current?.Id, Store.Status, Store.Phase, Store.Config, Store.ChamberLightOn, Store.Speed, Store.Toast, _name.IsEditing, RecentKey()),
             Build);
     }
 
@@ -51,11 +51,13 @@ public sealed class OverviewPage : ContentControl
             foreach (var issue in status.Issues) rows.Add(IssueBanner(issue));
             rows.Add(Metrics(status));
             if (status.Ams.Count > 0 || status.ExternalSpool?.IsLoaded == true) rows.Add(Section("Filament", FilamentStrip(status)));
+            rows.Add(RecentPrints());
             rows.Add(Machine(status));
         }
         else
         {
             rows.Add(ConnectionCard());
+            rows.Add(RecentPrints());
         }
         if (Store.Toast is { } toast) rows.Add(ToastView(toast));
         return Column(16, [.. rows]);
@@ -129,6 +131,41 @@ public sealed class OverviewPage : ContentControl
         details.VerticalAlignment = VerticalAlignment.Top;
         foreach (UIElement child in details.Children) ((FrameworkElement)child).VerticalAlignment = VerticalAlignment.Top;
         return Section("Printer", details, Store.Config?.Model is { } model ? ModelCard(model) : null);
+    }
+
+    private const int RecentCount = 6;
+
+    private static List<JobRecord> Recent() =>
+        Store.HistoryFor(Store.Current?.Id).Where(j => j.Outcome != JobOutcome.Running).Take(RecentCount).ToList();
+
+    // The relative times are part of the key, so "3 min. ago" moves on.
+    private static string RecentKey() => string.Join("|", Recent().Select(j => $"{j.Id}{j.Outcome}{(j.EndedAt is { } end ? Format.Relative(end) : "")}"));
+
+    /// <summary>How the last prints went. The history was kept all along, but only its newest entry was shown.</summary>
+    private static FrameworkElement? RecentPrints()
+    {
+        var jobs = Recent();
+        if (jobs.Count == 0) return null;
+        var rows = jobs.Select(job =>
+        {
+            var (icon, tint) = job.Outcome switch
+            {
+                JobOutcome.Finished => (Icon.CheckCircle, Theme.Brush(Palette.Finished)),
+                JobOutcome.Failed => (Icon.Warning, Theme.Brush(Palette.Failed)),
+                JobOutcome.Canceled => (Icon.XCircle, Theme.Secondary),
+                _ => (Icon.Clock, Theme.Secondary),
+            };
+            var details = new[]
+            {
+                L10n.T(job.Outcome.Title()),
+                job.Duration is { } d && job.Outcome != JobOutcome.Ended ? L10n.T(Format.Duration(d)) : null,
+                job.EndedAt is { } end ? L10n.T(Format.Relative(end)) : null,
+            };
+            return (UIElement)Row(8, Icons.Make(icon, 13, tint).Sized(16),
+                Grow(Text(job.Name, 12, Medium, raw: true).Tip(job.EndedAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))),
+                Text(string.Join(" · ", details.OfType<string>()), 12, color: Theme.Secondary, raw: true));
+        });
+        return Section("Recent prints", Panel(Column(9, [.. rows]), 16, 13));
     }
 
     private static string NozzleText(PrinterStatus s)
@@ -210,7 +247,7 @@ public sealed class PrinterNameField
                 Row(8, Reuse.Place(_field), Push("Cancel", Stop), _save).Aligned(HorizontalAlignment.Left),
                 Reuse.Place(_hint));
         }
-        var title = Text(Store.PrinterName, 26, Semibold, display: true);
+        var title = Text(Store.PrinterName, 26, Semibold, display: true, raw: true);
         if (Store.Config is null) return title;
         var pencil = new Border
         {

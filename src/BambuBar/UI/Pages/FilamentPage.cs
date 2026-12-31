@@ -102,7 +102,7 @@ public static class FilamentPage
             card.BorderBrush = Theme.Brush(Palette.Accent, 0.6);
             card.BorderThickness = new Thickness(1.2);
         }
-        card.ToolTip = Help(spool);
+        card.ToolTip = L10n.T(Help(spool));
         return card;
     }
 
@@ -141,6 +141,7 @@ public static class FilamentPage
         if (spool.NozzleRange is { } range) lines.Add($"Prints at {range.Low}–{range.High} °C");
         if (spool.Remain is null)
             lines.Add(spool.IsExternal ? "The external holder can’t weigh the spool." : "This firmware does not provide a verified remaining percentage or spool weight.");
+        else if (!spool.IsExternal) lines.Add("Remaining amount as estimated by the CFS.");
         return string.Join("\n", lines);
     }
 }

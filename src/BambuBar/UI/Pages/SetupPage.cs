@@ -17,13 +17,14 @@ public sealed class SetupPage : ContentControl
     private readonly CheckBox _login = new() { Content = "Open Creality Monitor at sign-in", IsChecked = false };
     private bool _busy;
     private bool _suggestedName;
+    private bool _expired;
     private CancellationTokenSource? _pending;
     private bool UsesWss => Store.SlicerPrinterAt(_host.Text)?.SecureConnection == true ||
         _host.Text.Trim().StartsWith("wss://", StringComparison.OrdinalIgnoreCase);
     private string _message = "Enter the printer IP, or pick a device saved in Creality Print. No cloud account is required.";
     public SetupPage()
     {
-        Content = new Live(() => (_busy, _message, Store.SlicerPrinters, Store.Discovered.Count, Store.IsConfigured, UsesWss), Build);
+        Content = new Live(() => (_busy, _expired, _message, Store.SlicerPrinters, Store.Discovered.Count, Store.IsConfigured, UsesWss), Build);
         _host.TextChanged += (_, _) => Live.Invalidate();
         _name.TextChanged += (_, _) => _suggestedName = false;
         _host.KeyDown += (_,e) => { if(e.Key == System.Windows.Input.Key.Enter) Connect(); };
@@ -39,6 +40,8 @@ public sealed class SetupPage : ContentControl
         {
             PageHeader("Add a Creality printer", "Print status, filament and desktop widgets — connected to Creality Print compatible printers."),
             Panel(Text(_message, 13, color: Theme.Secondary, wrap: true),16,14),
+            _expired ? Panel(Column(10, Text(PanelViews.ExpiredNote, 12.5, color: Theme.Secondary, wrap: true),
+                Row(8, Push("Accept and connect", () => { ExpiredCertificates.Accepted = true; Connect(); }, accent: true), Spacer())), 16, 14) : null,
             SectionLabel("1  Choose a printer"),
             Row(10,Push("Refresh list",Store.ReloadSlicerPrinters),Push("Import Creality settings…",Import)),
         };
@@ -47,7 +50,7 @@ public sealed class SetupPage : ContentControl
         {
             var modelName = p.ModelName;
             var subtitle = p.DisplayName == modelName ? p.Host! : $"{p.Host} · {modelName}";
-            var details = Column(3, Text(p.DisplayName, 12.5, Semibold), Text(subtitle, 11.5, color: Theme.Secondary));
+            var details = Column(3, Text(p.DisplayName, 12.5, Semibold, raw: true), Text(subtitle, 11.5, color: Theme.Secondary));
             var cover = new CrealityCoverView(modelName, 52, 48);
             var notice = p.SecureConnection ? Text("WSS · Encrypted", 12, Semibold, Theme.Secondary) : null;
             var row = Panel(Row(10, cover, Grow(details), notice), 12, 8);
@@ -84,7 +87,7 @@ public sealed class SetupPage : ContentControl
     }
     private void Import()
     {
-        var dialog=new Microsoft.Win32.OpenFileDialog{Title=L10n.T("Choose Creality Print deviceInfo.json"),Filter="Creality device settings|deviceInfo.json|JSON files|*.json",InitialDirectory=SlicerImport.SuggestedFolder};
+        var dialog=new Microsoft.Win32.OpenFileDialog{Title=L10n.T("Choose Creality Print deviceInfo.json"),Filter=$"{L10n.T("Creality device settings")}|deviceInfo.json|{L10n.T("JSON files")}|*.json",InitialDirectory=SlicerImport.SuggestedFolder};
         if (dialog.ShowDialog() == true) ImportDevices(dialog.FileName);
     }
     private void OnDrop(object sender, DragEventArgs e)
@@ -111,6 +114,7 @@ public sealed class SetupPage : ContentControl
         using var pending = new CancellationTokenSource();
         _pending = pending;
         _busy = true;
+        _expired = false;
         _message = "Checking the printer…";
         Live.Invalidate();
         try
@@ -141,7 +145,8 @@ public sealed class SetupPage : ContentControl
         catch (OperationCanceledException) when (pending.IsCancellationRequested) { }
         catch (Exception e)
         {
-            _message = L10n.T("Connection failed: ") + L10n.T(e.Message);
+            _expired = (e as PrinterCertificateException ?? e.InnerException as PrinterCertificateException)?.Expired == true;
+            _message = $"Connection failed: {(_expired && e.InnerException is PrinterCertificateException inner ? inner.Message : e.Message)}";
         }
         finally
         {

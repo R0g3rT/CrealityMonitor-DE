@@ -24,7 +24,17 @@ public static class Format
         var time = date.ToString("t", CultureInfo.CurrentCulture);
         if (date.Date == now.Date) return time;
         if (date.Date == now.Date.AddDays(1)) return $"tomorrow {time}";
-        return date.ToString("ddd", CultureInfo.CurrentCulture) + " " + time;
+        return date.ToString("ddd", WeekdayCulture) + " " + time;
+    }
+
+    /// <summary>Weekdays in the app's language, also when Windows uses another one.</summary>
+    private static CultureInfo WeekdayCulture
+    {
+        get
+        {
+            var language = Services.SettingsStore.Shared.Language;
+            return CultureInfo.CurrentCulture.TwoLetterISOLanguageName == language ? CultureInfo.CurrentCulture : CultureInfo.GetCultureInfo(language);
+        }
     }
 
     public static string Temperature(double value) => $"{(int)Math.Round(value, MidpointRounding.AwayFromZero)}°";

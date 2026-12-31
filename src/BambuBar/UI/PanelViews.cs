@@ -72,7 +72,7 @@ public static class PanelViews
 
     private static UIElement[] JobBody(PrinterStatus status, bool compact)
     {
-        var name = Text(status.JobName.Length == 0 ? "Untitled print" : status.JobName, compact ? 14 : 18, Semibold);
+        var name = Text(status.JobName.Length == 0 ? "Untitled print" : status.JobName, compact ? 14 : 18, Semibold, raw: status.JobName.Length > 0);
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         name.ToolTip = status.JobName;
         if (!compact) { name.TextWrapping = TextWrapping.Wrap; name.MaxHeight = 48; }
@@ -159,7 +159,7 @@ public static class PanelViews
             body.Background = on ? Theme.Brush(Palette.Yellow, 0.16) : Theme.Fill(t.IsMouseOver ? 0.10 : 0.06);
             body.BorderBrush = on ? Theme.Brush(Palette.Yellow, 0.4) : Theme.Fill(0.08);
         }, on ? "Turn the chamber light off" : "Turn the chamber light on");
-        System.Windows.Automation.AutomationProperties.SetName(tap, $"Chamber light, {(on ? "on" : "off")}");
+        System.Windows.Automation.AutomationProperties.SetName(tap, L10n.T($"Chamber light, {(on ? "on" : "off")}"));
         return tap;
     }
 
@@ -220,7 +220,7 @@ public static class PanelViews
         {
             string.Join(" ", new[] { spool.Brand, spool.DisplayName }.Where(s => !string.IsNullOrEmpty(s))),
             spool.ColorName,
-            spool.Remain is null ? null : $"{spool.RemainDetail} left",
+            spool.Remain is null ? null : L10n.T($"{spool.RemainDetail} left"),
         }.Where(s => !string.IsNullOrEmpty(s)));
         column.Background = Brushes.Transparent;
         return column.Tip(!spool.IsLoaded ? $"{spool.Label}: empty" : $"{spool.Label}: {detail}");
@@ -314,6 +314,11 @@ public static class PanelViews
         else if (phase is ConnectionPhase.Unauthorized && Store.ReplacementCode is { } known)
             actions = Row(8, Push($"Use Code from {known.Source}", () => Store.UseReplacementCode(), small: true),
                 Push("Settings…", () => Shell.ShowMainWindow(AppSection.Settings), small: true));
+        else if (phase is ConnectionPhase.CertificateRejected { Expired: true })
+            actions = Column(8,
+                Text(ExpiredNote, 11.5, color: Theme.Secondary, wrap: true),
+                Row(8, Push("Accept and connect", AcceptExpired, small: true),
+                    Push("Settings…", () => Shell.ShowMainWindow(AppSection.Settings), small: true)));
         else
             actions = Row(8, Push("Try Again", () => Store.Refresh(), small: true), Push("Settings…", () => Shell.ShowMainWindow(AppSection.Settings), small: true));
         actions.HorizontalAlignment = HorizontalAlignment.Left;
@@ -322,6 +327,14 @@ public static class PanelViews
             Text(Store.LinkDetail ?? "Creality Monitor keeps trying in the background.", 11.5, color: Theme.Secondary, wrap: true),
             actions.WithMargin(0, 2, 0, 0));
         return Panel(Row(14, new CrealityCoverView(Store.Config?.ModelName, 70, 84), Grow(text)), 20, 14);
+    }
+
+    internal const string ExpiredNote = "Creality issued this certificate for a limited time only. If you accept it anyway, its origin and the printer's identity are still checked.";
+
+    private static void AcceptExpired()
+    {
+        ExpiredCertificates.Accepted = true;
+        Store.Refresh();
     }
 
     public static FrameworkElement SetupPrompt()
@@ -339,7 +352,7 @@ public static class PanelViews
         {
             var content = Row(10,
                 Icons.Make(Icon.Printer, 14, Theme.Brush(Palette.Accent)),
-                Grow(Column(1, Text(printer.Name, 12, Semibold), Text($"{printer.ModelName} · {printer.Host}", 10.5, color: Theme.Secondary))),
+                Grow(Column(1, Text(printer.Name, 12, Semibold, raw: true), Text($"{printer.ModelName} · {printer.Host}", 10.5, color: Theme.Secondary))),
                 Icons.Make(Icon.ChevronRight, 10, Theme.Tertiary));
             rows.Add(Plain(Panel(content, 12, 9), () => Shell.ShowMainWindow(AppSection.Overview, printer), radius: 12, padding: new Thickness(0)));
         }
@@ -356,7 +369,7 @@ public static class PanelViews
         meta.HorizontalAlignment = HorizontalAlignment.Left;
         var content = Row(10,
             Icons.Make(issue.Severity <= IssueSeverity.Serious ? Icon.Warning : Icon.Info, 14, Theme.Brush(color)).Aligned(vertical: VerticalAlignment.Top),
-            Grow(Column(3, Text(issue.Description(L10n.IsChinese), 11.5, Medium, wrap: true), meta)));
+            Grow(Column(3, Text(issue.Description(L10n.Language), 11.5, Medium, wrap: true), meta)));
         return Panel(content, 14, 11, color);
     }
 
@@ -460,7 +473,7 @@ public static class PanelViews
                 : Text(session.FleetDetail, 10.5, color: Theme.Secondary);
             var content = Row(10,
                 new CrealityCoverView(session.Config.ModelName, 30, 36),
-                Grow(Column(3, Row(6, Grow(Text(session.Config.Name, 12.5, Semibold)), StateChip(session)), detail)));
+                Grow(Column(3, Row(6, Grow(Text(session.Config.Name, 12.5, Semibold, raw: true)), StateChip(session)), detail)));
             var background = session.NeedsAttention ? Theme.Brush(Palette.ColorFor(session.Status ?? new PrinterStatus()), 0.12) : Theme.Fill(0.05);
             var card = new Border { Child = content, Padding = new Thickness(10, 7, 10, 7), CornerRadius = new CornerRadius(12), Background = background };
             var captured = session;

@@ -15,11 +15,11 @@ public static class Ui
     // MARK: - Text
 
     public static TextBlock Text(string text, double size = 12.5, FontWeight? weight = null, Brush? color = null,
-        bool wrap = false, bool display = false, bool mono = false, bool digits = false, TextTrimming trim = TextTrimming.CharacterEllipsis)
+        bool wrap = false, bool display = false, bool mono = false, bool digits = false, TextTrimming trim = TextTrimming.CharacterEllipsis, bool raw = false)
     {
         var block = new TextBlock
         {
-            Text = L10n.T(text),
+            Text = raw ? text : L10n.T(text),  // raw: file and printer names, shown as they are
             FontSize = size,
             FontWeight = weight ?? FontWeights.Normal,
             Foreground = color ?? Theme.Primary,

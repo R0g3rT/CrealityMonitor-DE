@@ -1,6 +1,6 @@
 ﻿<Project>
   <PropertyGroup>
-    <Version>1.6.0</Version>
+    <Version>1.6.0-de.1</Version>
     <Authors>rolottr; Windows port by Precog29</Authors>
     <Copyright>© 2026 rolottr. MIT License.</Copyright>
     <Nullable>enable</Nullable>

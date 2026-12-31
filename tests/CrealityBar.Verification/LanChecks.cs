@@ -33,6 +33,28 @@ internal static class LanChecks
         var csr = new CertificateRequest("CN=Untrusted test device", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var unrelated = csr.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1));
         check(!CrealityWss.Trusted(unrelated, null), "Reject a device certificate outside the Creality CA");
+
+        // K2 printers carry a one-year certificate from Creality. The same case with a CA of our own:
+        using var caKey = RSA.Create(2048);
+        var caRequest = new CertificateRequest("CN=Test CA", caKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        caRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        using var ca = caRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-400), DateTimeOffset.UtcNow.AddDays(400));
+        X509Certificate2 Leaf(int from, int to) => csr.Create(ca, DateTimeOffset.UtcNow.AddDays(from), DateTimeOffset.UtcNow.AddDays(to), RandomNumberGenerator.GetBytes(8));
+        using var valid = Leaf(-10, 10);
+        using var ended = Leaf(-370, -5);
+        using var future = Leaf(5, 10);
+        using var foreign = csr.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-20), DateTimeOffset.UtcNow.AddDays(-10));
+        check(CrealityWss.Problem(valid, null, out var expired, ca) is null && !expired, "Valid certificate from the trusted CA has no problem");
+        check(CrealityWss.Problem(ended, null, out expired, ca) is not null && expired, "Expired certificate from the trusted CA is a problem and recognised as only expired");
+        check(CrealityWss.Problem(future, null, out expired, ca) is not null && !expired, "Not yet valid certificate never counts as expired");
+        check(CrealityWss.Problem(foreign, null, out expired, ca) is not null && !expired, "Expired certificate from someone else never counts as only expired");
+        var sharedSettings = SettingsStore.Shared;
+        SettingsStore.Shared = new SettingsStore(null);
+        check(!ExpiredCertificates.Accepted, "Accepting expired certificates is off by default");
+        ExpiredCertificates.Accepted = true;
+        check(!CrealityWss.Trusted(foreign, null) && !CrealityWss.Trusted(ended, null) && !CrealityWss.Trusted(unrelated, null),
+            "Opting in never accepts certificates from others");
+        SettingsStore.Shared = sharedSettings;
         var config = new DiscoveredPrinter
         {
             Serial = profile.Mac, Host = ip, ModelCode = profile.Model, SecureConnection = true,

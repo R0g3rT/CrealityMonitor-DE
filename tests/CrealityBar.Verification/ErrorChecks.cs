@@ -14,6 +14,26 @@ internal static class ErrorChecks
 
     public static void Run(Action<bool, string> check)
     {
+        check(CrealityErrors.Describe("2870", """[1,"R","AUTO"]""", "de").StartsWith("[FT2870] CFS2 1 rechts: Störung beim Aufheizen erkannt. Aktive Trocknung wurde gestoppt!"),
+            "German fault text keeps the unit, side and mode");
+        check(CrealityErrors.Describe("99999", "x", "de") == "[99999] Unbekannter Fehler: x", "German text for unknown faults");
+        var slots = new JsonObject { ["state"] = 0, ["boxsInfo"] = new JsonObject { ["materialBoxs"] = new JsonArray(new JsonObject
+        {
+            ["id"] = 1, ["type"] = 0, ["materials"] = new JsonArray(
+                new JsonObject { ["id"] = 0, ["state"] = 1, ["type"] = "PLA", ["percent"] = 65 },
+                new JsonObject { ["id"] = 1, ["state"] = 1, ["type"] = "PLA", ["percent"] = 666666 },
+                new JsonObject { ["id"] = 2, ["state"] = 0, ["type"] = "PLA", ["percent"] = 40 }),
+        }) } };
+        check(CrealityReportParser.Parse(slots).Ams[0].Spools.Select(s => s.Remain).SequenceEqual(new int?[] { 65, null, null }),
+            "CFS percentage is shown for loaded slots, placeholders and empty slots stay unknown");
+        var newest = UpdateChecker.ParseNewest(System.Text.Encoding.UTF8.GetBytes("""
+            [{"tag_name":"v1.6.0","html_url":"https://github.com/a/b/1","prerelease":true},
+             {"tag_name":"v1.10.0","html_url":"https://github.com/a/b/2","prerelease":true},
+             {"tag_name":"v2.0.0","html_url":"https://github.com/a/b/3","draft":true}]
+            """));
+        check(newest?.Version == "1.10.0" && UpdateChecker.ParseNewest("[]"u8.ToArray()) is null &&
+            !UpdateChecker.IsVersion("1.6.0-de.1", "1.6.0-de.1") && UpdateChecker.IsVersion("1.6.0-de.2", "1.6.0-de.1") && UpdateChecker.IsVersion("1.7.0-de.3", "1.6.0-de.9"),
+            "Update check reads pre-releases and compares them with the German edition");
         const string externalSpool = "[FR0122] 外置料架耗材使用中，如需使用CFS进行打印，请先退出外置料架耗材后重新发起打印";
         var settings = new SettingsStore(null);
         settings.Set("language", "zh");

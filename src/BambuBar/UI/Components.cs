@@ -324,7 +324,7 @@ public static class Components
             bar.SizeChanged += (_, e) => fill.Width = e.NewSize.Width * Math.Clamp(value ?? 0, 0, 100) / 100.0;
             var percent = Text(value is int p ? $"{p}%" : "–", 12, Medium, digits: true);
             percent.TextAlignment = TextAlignment.Right;
-            return Row(6, Text(title, 12, color: Theme.Secondary).Sized(40), Grow(bar), percent.Sized(36));
+            return Row(6, Text(title, 12, color: Theme.Secondary).Sized(54), Grow(bar), percent.Sized(36));
         }
 
         var rows = new List<UIElement?>

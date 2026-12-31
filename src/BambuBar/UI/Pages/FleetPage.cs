@@ -284,7 +284,7 @@ internal sealed class FleetPageView : ContentControl
             _cover.Update(state.ModelName, themeChanged, l10nChanged);
 
             if (prev is null || !string.Equals(prev.Name, state.Name, StringComparison.Ordinal) || l10nChanged)
-                _nameText.Text = L10n.T(state.Name);
+                _nameText.Text = state.Name;
             if (themeChanged) _nameText.Foreground = Theme.Primary;
 
             if (prev is null || !string.Equals(prev.Detail, state.Detail, StringComparison.Ordinal) || l10nChanged)

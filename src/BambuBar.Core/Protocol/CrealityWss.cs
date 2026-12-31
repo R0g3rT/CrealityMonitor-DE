@@ -9,7 +9,26 @@ using BambuBar.Models;
 
 namespace BambuBar.Protocol;
 
-internal sealed class PrinterCertificateException() : IOException("The printer certificate could not be verified.");
+public sealed class PrinterCertificateException(string? problem = null, bool expired = false)
+    : IOException("The printer certificate could not be verified." + (problem is null ? "" : " " + problem))
+{
+    /// <summary>Expiry is the only thing wrong with it: it was issued by Creality and is otherwise in order.</summary>
+    public bool Expired { get; } = expired;
+}
+
+/// <summary>Creality issued the K2's device certificate for one year, so WSS stops working after that. Accepting an
+/// expired one is up to the person and off by default. Origin, purpose, printer identity and the match between
+/// HTTPS and WSS are checked either way.</summary>
+public static class ExpiredCertificates
+{
+    private const string Key = "acceptExpiredCertificates";
+
+    public static bool Accepted
+    {
+        get => Services.SettingsStore.Shared.GetBool(Key) ?? false;
+        set => Services.SettingsStore.Shared.Set(Key, value);
+    }
+}
 
 /// <summary>One verified /info response. Only the current connection may use its leaf fingerprint.</summary>
 internal sealed record CrealityWss(string Host, string Mac, string Model, int WssPort, int VideoPort, string Fingerprint)
@@ -63,31 +82,46 @@ internal sealed record CrealityWss(string Host, string Mac, string Model, int Ws
 
     // Device certificates do not contain the DHCP address. Trust only the bundled Creality
     // CA for these two LAN requests, check the saved identity and bind WSS to the HTTPS leaf.
-    internal static bool Trusted(X509Certificate2 leaf, X509Chain? supplied)
+    internal static bool Trusted(X509Certificate2 leaf, X509Chain? supplied) =>
+        Problem(leaf, supplied, out var expired) is null || expired && ExpiredCertificates.Accepted;
+
+    /// <summary>What is wrong with the certificate, or null. <paramref name="expired"/>: a genuine Creality
+    /// certificate whose only fault is that it has run out.</summary>
+    internal static string? Problem(X509Certificate2 leaf, X509Chain? supplied, out bool expired, X509Certificate2? root = null)
     {
+        expired = false;
         using var chain = new X509Chain();
         var policy = chain.ChainPolicy;
         policy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-        policy.CustomTrustStore.Add(Root.Value);
+        policy.CustomTrustStore.Add(root ?? Root.Value);  // another root only in tests
         policy.DisableCertificateDownloads = true;
         policy.RevocationMode = X509RevocationMode.NoCheck;
         policy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1")); // TLS server
         if (supplied != null)
             foreach (var item in supplied.ChainElements.Cast<X509ChainElement>().Skip(1))
                 policy.ExtraStore.Add(item.Certificate);
-        return chain.Build(leaf) && chain.ChainElements.Count >= 2;
+        if (chain.Build(leaf) && chain.ChainElements.Count >= 2) return null;
+        var flags = chain.ChainStatus.Aggregate(X509ChainStatusFlags.NoError, (all, s) => all | s.Status);
+        if ((flags & (X509ChainStatusFlags.PartialChain | X509ChainStatusFlags.UntrustedRoot)) != 0)
+            return $"It was not issued by Creality (issuer: {leaf.GetNameInfo(X509NameType.SimpleName, true)}).";
+        expired = flags == X509ChainStatusFlags.NotTimeValid && chain.ChainElements.Count >= 2 && DateTime.Now > leaf.NotAfter &&
+            chain.ChainElements.Cast<X509ChainElement>().Skip(1).All(e => e.ChainElementStatus.Length == 0);
+        if ((flags & X509ChainStatusFlags.NotTimeValid) != 0)
+            return $"It is valid from {leaf.NotBefore:yyyy-MM-dd} to {leaf.NotAfter:yyyy-MM-dd}. Check the date on the PC and the printer.";
+        return $"Reason: {flags}.";
     }
 
     public static async Task<CrealityWss> Probe(string host, string? expectedMac, string? expectedModel, CancellationToken token, bool autoDetect = false)
     {
         var address = Address(host);
         var endpoint = new Uri($"https://{address}:443/info");
-        string? fingerprint = null;
-        bool rejected = false;
+        string? fingerprint = null, problem = null;
+        bool rejected = false, expired = false;
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false };
         handler.ServerCertificateCustomValidationCallback = (request, cert, chain, _) =>
         {
-            if (request.RequestUri != endpoint || cert == null || !Trusted(cert, chain))
+            problem = cert == null ? null : Problem(cert, chain, out expired);
+            if (request.RequestUri != endpoint || cert == null || problem != null && !(expired && ExpiredCertificates.Accepted))
             {
                 rejected = true;
                 return false;
@@ -104,7 +138,7 @@ internal sealed record CrealityWss(string Host, string Mac, string Model, int Ws
             var bytes = await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
             return Parse(address, JsonNode.Parse(bytes) as JsonObject ?? throw new JsonException(), expectedMac, expectedModel, fingerprint);
         }
-        catch (HttpRequestException) when (rejected) { throw new PrinterCertificateException(); }
+        catch (HttpRequestException) when (rejected) { throw new PrinterCertificateException(problem, expired); }
         // A verified HTTPS listener that stalls or drops /info is not a legacy WS printer.
         catch (Exception e) when (fingerprint != null && !token.IsCancellationRequested &&
                                   e is HttpRequestException or TaskCanceledException)

@@ -9,6 +9,8 @@ namespace BambuBar.Services;
 /// </summary>
 public sealed class HistoryStore
 {
+    public const int JobsPerPrinter = 20;
+
     private readonly string? _path;
 
     /// <param name="path">The file; null keeps nothing (demo and developer runs never touch the real history).</param>
@@ -27,14 +29,14 @@ public sealed class HistoryStore
     public void Save(IEnumerable<JobRecord> jobs)
     {
         if (_path is null) return;
-        // A handful per printer is all the UI uses.
+        // As many per printer as the printer page lists.
         var kept = new List<JobRecord>();
         var perPrinter = new Dictionary<string, int>();
         foreach (var job in jobs)
         {
             var key = job.PrinterSerial ?? "";
             var count = perPrinter.GetValueOrDefault(key);
-            if (count >= 5) continue;
+            if (count >= JobsPerPrinter) continue;
             perPrinter[key] = count + 1;
             kept.Add(job);
         }

@@ -126,6 +126,9 @@ internal sealed class MainWindow : Window
         Activated += (_, _) => LoginItem.Shared.Refresh();
     }
 
+    /// <summary>For snapshots of what is below the fold.</summary>
+    internal void ScrollToEnd() => _scroller.ScrollToEnd();
+
     public void ShowAndActivate()
     {
         if (!IsVisible) Show();
@@ -209,7 +212,7 @@ internal sealed class MainWindow : Window
         if (Store.Current is not { } current) return new Border();
         var content = Row(10,
             new CrealityCoverView(current.Config.ModelName, 26, 31),
-            Grow(Column(1, Text(current.Config.Name, 12.5, Semibold),
+            Grow(Column(1, Text(current.Config.Name, 12.5, Semibold, raw: true),
                 Row(4, SessionDot(current), Text(current.ShortState, 10.5, color: Theme.Secondary)).Aligned(HorizontalAlignment.Left))),
             Icons.Make(UI.Icon.ChevronDown, 10, Theme.Secondary));
         var body = new Border { Child = content, Padding = new Thickness(10, 8, 10, 8), CornerRadius = new CornerRadius(10) };
@@ -229,7 +232,7 @@ internal sealed class MainWindow : Window
         var line = Store.Current?.ShortState ?? "Set up to begin";
         return Row(10,
             new CrealityCoverView(Store.Config?.ModelName, 26, 31),
-            Grow(Column(1, Text(Store.IsConfigured ? Store.PrinterName : "No printer", 12, Semibold), Text(line, 10.5, color: Theme.Secondary))))
+            Grow(Column(1, Text(Store.IsConfigured ? Store.PrinterName : "No printer", 12, Semibold, raw: Store.IsConfigured), Text(line, 10.5, color: Theme.Secondary))))
             .WithMargin(4, 12, 4, 12);
     }
 
@@ -253,7 +256,7 @@ internal sealed class MainWindow : Window
             Child = Column(12,
                 Row(12, Icons.Make(UI.Icon.Download, 26, Theme.Brush(Palette.Accent)).Aligned(vertical: VerticalAlignment.Top),
                     Grow(Column(3, Text($"Creality Monitor {release.Version} is available", 13.5, Semibold),
-                        Text($"You have {updates.CurrentVersion}. Download the new CrealityMonitor.exe from GitHub and replace this one; your printers and settings stay.", 12, color: Theme.Secondary, wrap: true)))),
+                        Text($"You have {updates.CurrentVersion}. Download and run the new installer; settings and printers stay.", 12, color: Theme.Secondary, wrap: true)))),
                 buttons),
         };
         // Slides in from the right.

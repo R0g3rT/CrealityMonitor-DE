@@ -41,7 +41,7 @@ public sealed class SettingsPage : ContentControl
     private object Key() => (
         string.Join("|", Store.Sessions.Select(s => (s.Id, s.Config, s.ShortState, s.IsOnline, s.Phase).GetHashCode())),
         Store.SelectedSerial, Store.MenuBarSerial, Store.MenuBarSession?.Id, Store.MenuBarStyle, Store.LinkSummary,
-        Store.NotifyFinished, Store.NotifyFailed, Store.NotifyPaused, Store.NotifyStarted, Store.ConfirmStop,
+        Store.NotifyFinished, Store.NotifyFailed, Store.NotifyPaused, Store.NotifyStarted, Store.ConfirmStop, ExpiredCertificates.Accepted,
         LoginItem.Shared.IsEnabled, LoginItem.Shared.DisabledBySystem, LoginItem.Shared.Error,
         Updates.State, Updates.LastChecked is { } last ? Format.Relative(last) : null, Updates.ChecksAutomatically,
         _editingConnection, _checkingConnection, _name.Text, _host.Text.Length == 0, _code.Password.Length >= 4,
@@ -57,11 +57,9 @@ public sealed class SettingsPage : ContentControl
             _name.Text = Store.Config?.Name ?? "";
         }
         var groups = new List<UIElement?> { PageHeader("Settings") };
-        groups.Add(ThemeGallery.Build());
         groups.Add(Printers());
         groups.Add(Group("Language", Icon.Sliders,
-            Row(8, Push("中文", () => L10n.SetLanguage("zh"), small: true), Push("English", () => L10n.SetLanguage("en"), small: true),
-                Text(L10n.IsChinese ? "Current: Chinese" : "Current: English", 11.5, color: Theme.Secondary))));
+            Row(8, LanguageButton("System default", null), LanguageButton("Deutsch", "de"), LanguageButton("English", "en"), LanguageButton("中文", "zh"))));
         if (Store.Config is { } config) groups.Add(Printer(config));
         groups.Add(TrayGroup());
         groups.Add(Group("Notifications", Icon.Bell,
@@ -73,12 +71,24 @@ public sealed class SettingsPage : ContentControl
         groups.Add(Group("Controls", Icon.Sliders,
             Toggle("Ask before stopping a print", Store.ConfirmStop, v => Store.ConfirmStop = v),
             Rich("Controls use the same LAN commands as Creality Print. A command is confirmed only after matching printer telemetry arrives.", 11.5, Theme.Secondary)));
+        groups.Add(Group("Encrypted connection", Icon.Lock,
+            Toggle("Accept expired Creality certificates", ExpiredCertificates.Accepted, v =>
+            {
+                ExpiredCertificates.Accepted = v;
+                foreach (var session in Store.Sessions.Where(s => s.Config.UsesWss)) session.Refresh();
+                Live.Invalidate();
+            }),
+            Note(ExpiredNote)));
+        groups.Add(ThemeGallery.Build());
         groups.Add(UpdatesGroup());
         groups.Add(Group("Desktop widgets", Icon.Widget,
             Row(12, Grow(Note("See what each widget size shows, put your printers on the desktop, and choose where they sit.")),
                 Push("Show Widgets", () => Navigation.Shared.Section = AppSection.Widgets))));
         return Column(22, [.. groups]);
     }
+
+    private static FrameworkElement LanguageButton(string title, string? language) =>
+        Push(title, () => L10n.SetLanguage(language), accent: SettingsStore.Shared.GetString("language") == language, small: true);
 
     private static FrameworkElement Printers()
     {
@@ -96,7 +106,7 @@ public sealed class SettingsPage : ContentControl
     private static FrameworkElement PrinterRow(PrinterSession session)
     {
         var isCurrent = session.Id == Store.Current?.Id;
-        var title = Row(6, Text(session.Config.Name, 12.5, Semibold),
+        var title = Row(6, Text(session.Config.Name, 12.5, Semibold, raw: true),
             Store.HasMultiplePrinters && session.Id == Store.MenuBarSession?.Id ? Icons.Make(Icon.MenuBar, 10, Theme.Secondary).Tip("Shown in the tray") : null);
         title.HorizontalAlignment = HorizontalAlignment.Left;
         Button? show = null;
@@ -250,7 +260,7 @@ public sealed class SettingsPage : ContentControl
         };
         string detail;
         if (state is UpdateChecker.CheckState.Failed f) detail = f.Message;
-        else if (state is UpdateChecker.CheckState.Available) detail = $"You have {Updates.CurrentVersion}. Download the new CrealityMonitor.exe and replace this one; settings and printers stay.";
+        else if (state is UpdateChecker.CheckState.Available) detail = $"You have {Updates.CurrentVersion}. Download and run the new installer; settings and printers stay.";
         else if (Updates.LastChecked is { } last) detail = $"Version {Updates.CurrentVersion} · last checked {Format.Relative(last)}";
         else detail = "Not checked yet";
         UIElement action = Updates.Available is { } release
@@ -260,7 +270,7 @@ public sealed class SettingsPage : ContentControl
             Toggle("Check for updates automatically", Updates.ChecksAutomatically, v => Updates.ChecksAutomatically = v),
             Divider(),
             Row(10, Icons.Make(icon, 13, tint), Grow(Column(2, Text(title, 12.5, Medium), Text(detail, 11.5, color: Theme.Secondary, wrap: true))), action),
-            Note("This local adaptation has no release feed."));
+            Note("Looks for new versions of this German edition on GitHub."));
     }
 
     // MARK: - Building blocks

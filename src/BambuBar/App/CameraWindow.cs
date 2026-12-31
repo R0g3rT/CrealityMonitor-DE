@@ -130,9 +130,8 @@ public sealed class CameraWindow : Window
         _mediaCancel?.Cancel();
         if(manual)_automaticRetries=0;
         _requestGeneration++;Frames=0;ConnectionState="connecting";UpdateConnectionControls();
-        var chinese = L10n.T("Camera") == "摄像头";
         var secure = _session.Config.UsesWss;
-        try { await _browser.ExecuteScriptAsync($"start({JsonSerializer.Serialize(chinese)},{JsonSerializer.Serialize(secure)})"); }
+        try { await _browser.ExecuteScriptAsync($"start({JsonSerializer.Serialize(L10n.Language)},{JsonSerializer.Serialize(secure)})"); }
         catch(Exception e) when(e is InvalidOperationException or System.Runtime.InteropServices.COMException){}
     }
     private async Task Message(string json)

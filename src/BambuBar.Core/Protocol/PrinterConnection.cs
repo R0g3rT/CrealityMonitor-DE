@@ -12,7 +12,7 @@ public abstract record ConnectionPhase
     public sealed record Online : ConnectionPhase;
     public sealed record Offline(string Reason) : ConnectionPhase;
     public sealed record Unauthorized : ConnectionPhase;
-    public sealed record CertificateRejected(string Reason) : ConnectionPhase;
+    public sealed record CertificateRejected(string Reason, bool Expired = false) : ConnectionPhase;
     public static readonly ConnectionPhase IdlePhase = new Idle();
     public static readonly ConnectionPhase ConnectingPhase = new Connecting();
     public static readonly ConnectionPhase OnlinePhase = new Online();
@@ -260,8 +260,8 @@ public sealed class PrinterConnection : IDisposable
                         _taskFiles?.TrySetCanceled();
                     }
                     _nativeOnline = false;
-                    if (!_moonOnline) SetPhase(ex is PrinterCertificateException
-                        ? new ConnectionPhase.CertificateRejected(ex.Message)
+                    if (!_moonOnline) SetPhase(ex is PrinterCertificateException certificate
+                        ? new ConnectionPhase.CertificateRejected(ex.Message, certificate.Expired)
                         : new ConnectionPhase.Offline(c.UsesWss ? ex.Message : "Creality LAN connection unavailable: " + ex.Message));
                 });
             }

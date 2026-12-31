@@ -205,6 +205,14 @@ public static class IssueSeverityExtensions
         IssueSeverity.Common => "Notice",
         _ => "Info",
     };
+
+    public static string GermanTitle(this IssueSeverity severity) => severity switch
+    {
+        IssueSeverity.Fatal => "Fehler",
+        IssueSeverity.Serious => "Warnung",
+        IssueSeverity.Common => "Hinweis",
+        _ => "Info",
+    };
 }
 
 /// <summary>A Health Management System message or the current print error.</summary>
@@ -213,13 +221,24 @@ public sealed record PrinterIssue(string Id, IssueSeverity Severity, string Mess
     // Keep the device key used for deduplication separate from the code shown by Creality Print.
     public string? DisplayCode { get; init; }
     public string? ChineseMessage { get; init; }
+    public string? GermanMessage { get; init; }
 
     public string Description(bool chinese) => chinese ? ChineseMessage ?? Message : Message;
 
     public string MessageFor(bool chinese) => DisplayCode is { Length: > 0 }
         ? $"[{DisplayCode}] {Description(chinese)}" : Description(chinese);
 
-    [JsonIgnore] public string DisplayMessage => MessageFor(Services.SettingsStore.Shared.IsChinese);
+    public string Description(string language) => language switch
+    {
+        "zh" => ChineseMessage ?? Message,
+        "de" => GermanMessage ?? Message,
+        _ => Message,
+    };
+
+    public string MessageFor(string language) => DisplayCode is { Length: > 0 }
+        ? $"[{DisplayCode}] {Description(language)}" : Description(language);
+
+    [JsonIgnore] public string DisplayMessage => MessageFor(Services.SettingsStore.Shared.Language);
 }
 
 /// <summary>Everything Creality Monitor shows about the printer, derived from the merged MQTT report.</summary>

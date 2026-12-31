@@ -5,7 +5,7 @@ using BambuBar.Services;
 namespace BambuBar.UI;
 
 /// <summary>Small, opt-in localization layer. The original English strings remain the source of truth.</summary>
-public static class L10n
+public static partial class L10n
 {
     private const string Key = "language";
     private static readonly Dictionary<string, string> PrinterStates = new(StringComparer.Ordinal)
@@ -335,6 +335,9 @@ public static class L10n
 
     public static bool IsChinese => SettingsStore.Shared.IsChinese;
 
+    /// <summary>"zh", "de" or "en".</summary>
+    public static string Language => SettingsStore.Shared.Language;
+
     private static readonly Dictionary<string, string> ChineseIgnoreCase = BuildIgnoreCase();
     private static readonly Dictionary<string, string> TranslationCache = new(StringComparer.Ordinal);
     private static readonly Regex MaterialUnitRegex = new(@"^four-spool rack(?= |$)", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -356,24 +359,32 @@ public static class L10n
         return map;
     }
 
+    private static string? _cachedLanguage;
+
     public static string MaterialUnit(string title)
     {
+        if (Language == "de") return T(title);
         if (!IsChinese) return title;
         return MaterialUnitRegex.Replace(title, "四卷料架");
     }
 
     public static string T(string text)
     {
-        if (!IsChinese || string.IsNullOrEmpty(text)) return text;
-        if (PrinterStates.TryGetValue(text, out var state)) return state;
-        if (Chinese.TryGetValue(text, out var exact)) return exact;
+        var language = Language;
+        if (language == "en" || string.IsNullOrEmpty(text)) return text;
+        var german = language == "de";
+        if (!german && PrinterStates.TryGetValue(text, out var state)) return state;
+        if ((german ? German : Chinese).TryGetValue(text, out var exact)) return exact;
         lock (TranslationCache)
+        {
+            if (_cachedLanguage != language) { TranslationCache.Clear(); _cachedLanguage = language; }
             if (TranslationCache.TryGetValue(text, out var cached)) return cached;
-        var translated = TranslateChinese(text);
+        }
+        var translated = german ? TranslateGerman(text) : TranslateChinese(text);
         lock (TranslationCache)
         {
             if (TranslationCache.Count >= 4096) TranslationCache.Clear();
-            TranslationCache[text] = translated;
+            if (_cachedLanguage == language) TranslationCache[text] = translated;
         }
         return translated;
     }
@@ -439,7 +450,8 @@ public static class L10n
     private static readonly (Regex Pattern, string Replacement)[] CompiledPatterns =
         [.. Patterns.Select(p => (new Regex(p.Pattern, RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant), p.Replacement))];
 
-    public static void SetLanguage(string language)
+    /// <param name="language">null follows Windows.</param>
+    public static void SetLanguage(string? language)
     {
         SettingsStore.Shared.Set(Key, language);
         Version++;

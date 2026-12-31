@@ -10,16 +10,28 @@ namespace BambuBar.Protocol;
 /// <summary>Creality Print device manager's ErrorTip. Refresh with scripts/make-creality-errors.py.</summary>
 public static class CrealityErrors
 {
-    private sealed record Entry(string Code, string En, string Zh);
+    private sealed record Entry(string Code, string En, string Zh, string? De = null);
 
     private static readonly Lazy<Dictionary<string, Dictionary<string, Entry>>> Catalog = new(() =>
     {
         using var stream = EmbeddedResources.Open("creality-errors.json")!;
-        return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Entry>>>(stream, JsonOptions.Default)!;
+        var catalog = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Entry>>>(stream, JsonOptions.Default)!;
+        // A file of its own, so refreshing Creality's catalog doesn't drop the German texts.
+        using var german = EmbeddedResources.Open("creality-errors-german.json")!;
+        foreach (var (model, texts) in JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(german)!)
+        {
+            if (!catalog.TryGetValue(model, out var entries)) continue;
+            foreach (var (key, text) in texts)
+                if (entries.TryGetValue(key, out var entry)) entries[key] = entry with { De = text };
+        }
+        return catalog;
     });
 
     public static string Describe(string code, string? value, bool chinese = false) =>
         Resolve(code, null, JsonValue.Create(value), "", new()).MessageFor(chinese);
+
+    public static string Describe(string code, string? value, string language) =>
+        Resolve(code, null, JsonValue.Create(value), "", new()).MessageFor(language);
 
     internal static PrinterIssue? Parse(JsonObject native, string? modelCode)
     {
@@ -57,7 +69,7 @@ public static class CrealityErrors
         {
             var detail = string.Join(", ", ReadValues(value));
             var suffix = string.IsNullOrWhiteSpace(detail) ? "" : ": " + detail;
-            entry = new(key, "Unknown error" + suffix, "未知错误" + suffix);
+            entry = new(key, "Unknown error" + suffix, "未知错误" + suffix, "Unbekannter Fehler" + suffix);
         }
         else if (key == "2839")
         {
@@ -68,7 +80,7 @@ public static class CrealityErrors
             else
             {
                 var slot = string.Concat(ReadValues(value));
-                entry = entry with { En = slot + entry.En, Zh = slot + entry.Zh };
+                entry = entry with { En = slot + entry.En, Zh = slot + entry.Zh, De = entry.De is { } de ? $"Fach {slot}: {de}" : null };
             }
         }
         else if (entry.En.Contains('{') || entry.Zh.Contains('{'))
@@ -78,6 +90,7 @@ public static class CrealityErrors
         {
             DisplayCode = entry.Code,
             ChineseMessage = entry.Zh,
+            GermanMessage = entry.De,
         };
     }
 
@@ -92,20 +105,21 @@ public static class CrealityErrors
             var unit = args.FirstOrDefault() ?? "";
             var side = args.ElementAtOrDefault(1)?.Trim().ToUpperInvariant() switch
             {
-                "L" => ("Left", "左"),
-                "R" => ("Right", "右"),
-                _ => ("", ""),
+                "L" => ("Left", "左", "links"),
+                "R" => ("Right", "右", "rechts"),
+                _ => ("", "", ""),
             };
             var mode = args.ElementAtOrDefault(2)?.Trim().ToUpperInvariant() switch
             {
-                "AUTO" => ("Active Drying", "主动烘干"),
-                "ACTIVE" => ("Auto Dehumidification", "自动除湿"),
-                _ => ("", ""),
+                "AUTO" => ("Active Drying", "主动烘干", "Aktive Trocknung"),
+                "ACTIVE" => ("Auto Dehumidification", "自动除湿", "Automatische Entfeuchtung"),
+                _ => ("", "", "Trocknung"),
             };
             return entry with
             {
                 En = Fill(entry.En, unit, side.Item1, mode.Item1),
                 Zh = Fill(entry.Zh, unit, side.Item2, mode.Item2),
+                De = entry.De is { } german ? Fill(german, unit, side.Item3, mode.Item3).Replace(" :", ":") : null,
             };
         }
 
@@ -116,7 +130,7 @@ public static class CrealityErrors
         else if (key == "2939" && model == "F022" && args.Length > 1)
             args = [Regex.Replace(args[1].ToUpperInvariant(), "[A-Z]", m => (m.Value[0] - 'A' + 1).ToString(CultureInfo.InvariantCulture))];
 
-        return entry with { En = Fill(entry.En, args), Zh = Fill(entry.Zh, args) };
+        return entry with { En = Fill(entry.En, args), Zh = Fill(entry.Zh, args), De = entry.De is { } de ? Fill(de, args) : null };
     }
 
     // LAN firmware may send an array directly or encode it as a JSON string.

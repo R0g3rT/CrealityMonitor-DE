@@ -11,6 +11,7 @@ public static class CrealityReportParser
     internal static string? Hostname(JsonObject native) =>
         Text(native["hostname"])?.Trim() is { Length: > 0 } name ? name : null;
     public static double? Number(JsonNode? n) => double.TryParse(Text(n), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && double.IsFinite(d) ? d : null;
+    private static int? Percent(JsonNode? n) => Number(n) is >= 0 and <= 100 and var p ? (int)Math.Round(p) : null;
     private static int Int(JsonNode? n, int fallback = 0) => Number(n) is double d ? (int)d : fallback;
     private static Temperature Temp(JsonObject n, string current, string target) => new(Number(n[current]) ?? 0, Number(n[target]) ?? 0);
     public static void Merge(JsonObject target, JsonObject delta)
@@ -67,7 +68,7 @@ public static class CrealityReportParser
             ExhaustFan = native.ContainsKey("caseFanPct") ? Int(native["caseFanPct"]) : null,
             HasSdCard = native.ContainsKey("tfCard") ? Int(native["tfCard"]) == 1 : null,
             LiveViewEnabled = native.ContainsKey("video") ? Int(native["video"]) == 1 : null,
-            Firmware = Text(native["modelVersion"])?.Split(';').FirstOrDefault(x => x.StartsWith("printer sw ver:"))?.Replace("printer sw ver:", ""),
+            Firmware = Firmware(Text(native["modelVersion"])),
             TaskId = Text(native["printId"]) is { Length: > 0 } id ? id : Number(native["printStartTime"]) is double started && started > 0 ? started.ToString(CultureInfo.InvariantCulture) : null,
             // Silent mode overrides the stored normal feedrate until the printer exits it.
             ActualSpeedPercent = Number(native["speedMode"]) == 1
@@ -88,6 +89,15 @@ public static class CrealityReportParser
         if (!s.State.IsActive()) s.RemainingMinutes = 0;
         return s;
     }
+    /// <summary>"printer sw ver:" is empty on the K series, which report the version as "DWIN sw ver:".</summary>
+    private static string? Firmware(string? versions)
+    {
+        var parts = versions?.Split(';') ?? [];
+        foreach (var label in new[] { "printer sw ver:", "DWIN sw ver:" })
+            if (parts.FirstOrDefault(x => x.Trim().StartsWith(label))?.Trim()[label.Length..].Trim() is { Length: > 0 } version) return version;
+        return null;
+    }
+
     private static int SecondsToMinutes(double seconds) => (int)Math.Min(int.MaxValue, Math.Ceiling(seconds / 60));
     public static bool IsNozzleObject(string name) => System.Text.RegularExpressions.Regex.IsMatch(name, @"^extruder[0-9]*$");
     private static int NozzleIndex(string name) => name == "extruder" ? 0 : int.TryParse(name[8..], out var n) ? n : int.MaxValue;
@@ -179,7 +189,9 @@ public static class CrealityReportParser
                     Material = loaded ? type ?? name ?? MaterialName(fallback?.Material) ?? "Unknown" : "",
                     Name = loaded ? name ?? "" : "",
                     Brand = loaded ? VendorName(Text(material["vendor"])) ?? fallback?.Brand : null,
-                    Color = color, Colors = [color]
+                    Color = color, Colors = [color],
+                    // The CFS reports its estimate as "percent" here. Moonraker's remain_len has no stated unit, so it isn't used.
+                    Remain = loaded && !external ? Percent(material["percent"]) ?? fallback?.Remain : null
                 };
                 if (loaded && Int(material["selected"]) == 1) status.ActiveSpoolId = spool.Id;
                 else if (!loaded && status.ActiveSpoolId == spool.Id) status.ActiveSpoolId = null;

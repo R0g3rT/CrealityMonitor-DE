@@ -15,12 +15,21 @@ public sealed class SettingsStore
 
     public static SettingsStore Shared { get; set; } = new(null);
 
-    public bool IsChinese => (AppArguments.Current.Value("--language") ?? GetString("language")) switch
+    /// <summary>The interface language: "zh", "de" or "en". Without a choice it follows Windows.</summary>
+    public string Language => (AppArguments.Current.Value("--language") ?? GetString("language")) switch
     {
-        "zh" => true,
-        "en" => false,
-        _ => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh",
+        "zh" => "zh",
+        "de" => "de",
+        "en" => "en",
+        _ => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+        {
+            "zh" => "zh",
+            "de" => "de",
+            _ => "en",
+        },
     };
+
+    public bool IsChinese => Language == "zh";
 
     /// <param name="path">The file; null keeps everything in memory.</param>
     public SettingsStore(string? path)
@@ -36,7 +45,14 @@ public sealed class SettingsStore
     {
         if (path is null || !File.Exists(path)) return new JsonObject();
         try { return JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? new JsonObject(); }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new JsonObject(); }
+        catch (JsonException)
+        {
+            // The next save would replace the damaged file and with it the printer list. Keep it for recovery.
+            try { File.Copy(path, path + ".damaged", overwrite: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            return new JsonObject();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new JsonObject(); }
     }
 
     public bool Contains(string key)

@@ -11,11 +11,17 @@ public static class AppInfo
         typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? typeof(AppInfo).Assembly.GetName().Version?.ToString(3) ?? "dev";
 
-    /// <summary>Where the Windows port is published: its releases are what the update check offers.</summary>
+    /// <summary>The Windows port Creality's edition is based on.</summary>
     public const string Repository = "Precog29/bambu-bar-windows";
+    /// <summary>This German edition: its releases are what the update check offers.</summary>
+    public const string Mod = "R0g3rT/CrealityMonitor-DE";
+    /// <summary>Creality's edition, the base of this one.</summary>
+    public const string Original = "CrealityOfficial/creality-bar";
     /// <summary>The macOS original this port follows.</summary>
     public const string Upstream = "rolottr/bambu-bar";
 
+    public static string ModUrl => $"https://github.com/{Mod}";
+    public static string OriginalUrl => $"https://github.com/{Original}";
     public static string ProjectUrl => $"https://github.com/{Repository}";
     public static string UpstreamUrl => $"https://github.com/{Upstream}";
 }
@@ -99,21 +105,18 @@ public sealed class UpdateChecker
 
     public async Task Check()
     {
-        State = new CheckState.Failed("This local adaptation has no release feed.");
-        Changed?.Invoke(); await Task.CompletedTask; return;
-        #pragma warning disable CS0162
         if (State is CheckState.Checking) return;
         State = new CheckState.Checking();
         Changed?.Invoke();
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{AppInfo.Repository}/releases/latest");
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{AppInfo.Mod}/releases?per_page=20");
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            request.Headers.UserAgent.ParseAdd($"BambuBar-Windows/{CurrentVersion}");
+            request.Headers.UserAgent.ParseAdd($"CrealityMonitor/{CurrentVersion}");
             using var response = await _http.SendAsync(request);
             if (!response.IsSuccessStatusCode) throw new HttpRequestException($"HTTP {(int)response.StatusCode}");
-            var release = ParseRelease(await response.Content.ReadAsByteArrayAsync());
-            State = IsVersion(release.Version, CurrentVersion) ? new CheckState.Available(release) : new CheckState.UpToDate();
+            var release = ParseNewest(await response.Content.ReadAsByteArrayAsync());
+            State = release is not null && IsVersion(release.Version, CurrentVersion) ? new CheckState.Available(release) : new CheckState.UpToDate();
             LastChecked = DateTime.UtcNow;
             _settings.Set(LastCheckedKey, LastChecked.Value);
         }
@@ -141,6 +144,20 @@ public sealed class UpdateChecker
         [JsonPropertyName("html_url")] public string HtmlUrl { get; set; } = "";
         [JsonPropertyName("draft")] public bool Draft { get; set; }
         [JsonPropertyName("prerelease")] public bool Prerelease { get; set; }
+    }
+
+    /// <summary>The highest published version in a release list, or null when there is none yet. Pre-releases count:
+    /// GitHub's "latest release" endpoint leaves them out.</summary>
+    public static Release? ParseNewest(byte[] data)
+    {
+        Release? newest = null;
+        foreach (var release in JsonSerializer.Deserialize<GitHubRelease[]>(data) ?? [])
+        {
+            if (release.Draft || release.TagName.Length == 0 || !release.HtmlUrl.StartsWith("https://github.com/", StringComparison.Ordinal)) continue;
+            var found = new Release(release.TagName.TrimStart('v', 'V'), release.HtmlUrl);
+            if (newest is null || IsVersion(found.Version, newest.Version)) newest = found;
+        }
+        return newest;
     }
 
     public static Release ParseRelease(byte[] data)

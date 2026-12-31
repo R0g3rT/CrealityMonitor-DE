@@ -12,5 +12,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources/creality-lan-ca.crt" LogicalName="creality-lan-ca.crt" />
     <EmbeddedResource Include="Resources/creality-errors.json" LogicalName="creality-errors.json" />
+    <EmbeddedResource Include="Resources/creality-errors-german.json" LogicalName="creality-errors-german.json" />
   </ItemGroup>
 </Project>

@@ -233,7 +233,7 @@ internal sealed class AppHost : IShell
                 var session = Store.Sessions[i];
                 Add(printers, MenuCommand.PrinterBase + i, $"{session.Config.Name}\t{L10n.T(session.ShortState)}", check: session.Id == Store.Current?.Id);
             }
-            Native.AppendMenu(menu, Native.MF_POPUP, printers, $"Printer: {Store.PrinterName}");
+            Native.AppendMenu(menu, Native.MF_POPUP, printers, $"{L10n.T("Printer")}: {Store.PrinterName}");
         }
         var state = Store.Status?.State;
         var online = Store.IsOnline;
@@ -284,12 +284,12 @@ internal sealed class AppHost : IShell
         switch (updates.State)
         {
             case UpdateChecker.CheckState.Available a:
-                if (MessageBox.Show($"Creality Monitor {a.Release.Version} is available. You have {updates.CurrentVersion}.\n\nOpen the download page?",
-                        "Update available", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+                if (MessageBox.Show(L10n.T($"Creality Monitor {a.Release.Version} is available. You have {updates.CurrentVersion}.\n\nOpen the download page?"),
+                        L10n.T("Update available"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                     Ui.Open(a.Release.PageUrl);
                 break;
             case UpdateChecker.CheckState.UpToDate:
-                MessageBox.Show($"Creality Monitor {updates.CurrentVersion} is the newest version.", "You're up to date", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(L10n.T($"Creality Monitor {updates.CurrentVersion} is the newest version."), L10n.T("You're up to date"), MessageBoxButton.OK, MessageBoxImage.Information);
                 break;
             case UpdateChecker.CheckState.Failed f:
                 MessageBox.Show(L10n.T(f.Message), L10n.T("Couldn’t check for updates"), MessageBoxButton.OK, MessageBoxImage.Warning);

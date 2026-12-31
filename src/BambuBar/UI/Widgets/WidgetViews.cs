@@ -137,7 +137,7 @@ public static class WidgetViews
     {
         using var dark = Theme.Override(true);
         var w = new WidgetState(snapshot, date);
-        var identity = Text(snapshot.PrinterName,12,Semibold).Tip(snapshot.PrinterName);
+        var identity = Text(snapshot.PrinterName,12,Semibold,raw:true).Tip(snapshot.PrinterName);
         var header = Row(8,Grow(identity),CameraButton(snapshot));
         var stateLabel = Text(w.IsLive ? w.StateTitle : w.Headline,12,Medium,w.IsLive ? Theme.Brush(w.StateColor) : Theme.Secondary);
         var top = Row(8,SmallDial(w).Sized(48,48),Grow(Column(2,[stateLabel,..SmallPrimary(w,snapshot)])));
@@ -214,7 +214,7 @@ public static class WidgetViews
             }
             else
             {
-                yield return Text(s.JobName.Length == 0 ? snapshot.PrinterName : s.JobName, 12, Medium).Tip(s.JobName);
+                yield return Text(s.JobName.Length == 0 ? snapshot.PrinterName : s.JobName, 12, Medium, raw: true).Tip(s.JobName);
                 yield return Text(Detail(w, s), 12, color: Theme.Secondary, digits: true);
             }
         }
@@ -288,7 +288,7 @@ public static class WidgetViews
     {
         using var dark = Theme.Override(true);
         var w = new WidgetState(snapshot, date);
-        var header = Row(4, Grow(Text(snapshot.PrinterName, 12, Semibold, Theme.Secondary)),
+        var header = Row(4, Grow(Text(snapshot.PrinterName, 12, Semibold, Theme.Secondary, raw: true)),
             w.IsLive ? Dot(w.StateColor, 6) : null,
             w.IsLive ? Text(w.StateTitle, 12, Semibold, Theme.Brush(w.StateColor)) : null, CameraButton(snapshot));
         var rows = new List<UIElement?> { header, Text(w.Headline, 15, Semibold).WithMargin(0, 3, 0, 0) };

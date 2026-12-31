@@ -29,8 +29,8 @@ public sealed class WidgetsPage : ContentControl
 
     private UIElement Build() => Column(24,
         PageHeader("Widgets", "Your printers on the desktop, in three sizes."),
-        Reuse.Place(_showcase),
-        HowTo());
+        HowTo(),
+        Reuse.Place(_showcase));
 
     private static FrameworkElement HowTo()
     {

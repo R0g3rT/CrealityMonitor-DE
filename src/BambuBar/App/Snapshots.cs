@@ -642,6 +642,10 @@ internal static class Snapshots
                 Navigation.Shared.AddingPrinter = adding;
                 await Settle();
                 written.Add(await RenderWindow(window, Path.Combine(dir, $"window-{name}-{suffix}.png")));
+                if (name is not ("printer" or "settings")) continue;
+                window.ScrollToEnd();
+                await Settle();
+                written.Add(await RenderWindow(window, Path.Combine(dir, $"window-{name}-end-{suffix}.png")));
             }
             Navigation.Shared.AddingPrinter = false;
             window.Quitting = true;
