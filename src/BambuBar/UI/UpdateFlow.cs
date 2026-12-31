@@ -17,11 +17,27 @@ public static class UpdateFlow
 
     public static bool IsDownloading => Files.Current is UpdateDownload.Step.Downloading;
 
-    /// <summary>The offer's main button, or the progress while the installer is on its way.</summary>
-    public static FrameworkElement Action(UpdateChecker.Release release, bool accent = false, bool small = false)
+    /// <summary>A part that is rebuilt when a download starts or ends, but not while it progresses.</summary>
+    public static Live Following(Func<UIElement?> build) => new(() => Files.Current switch
     {
-        if (Files.Current is UpdateDownload.Step.Downloading d)
-            return Row(10, Text($"Downloading… {d.Percent}%", 12, color: Theme.Secondary), Push("Cancel", Files.Cancel, small: small));
+        UpdateDownload.Step.Downloading => "loading",
+        UpdateDownload.Step.Ready ready => ready.Version,
+        _ => "",
+    }, build, deferWhileCaptured: true);
+
+    /// <summary>The offer's main button, or the progress while the installer is on its way.</summary>
+    public static FrameworkElement Action(UpdateChecker.Release release, bool accent = false, bool small = false) => Following(() => Button(release, accent, small));
+
+    private static FrameworkElement Button(UpdateChecker.Release release, bool accent, bool small)
+    {
+        if (IsDownloading)
+        {
+            // The number alone changes; a fixed width keeps the button beside it still.
+            var progress = new Live(() => (Files.Current as UpdateDownload.Step.Downloading)?.Percent,
+                () => Text($"Downloading… {(Files.Current as UpdateDownload.Step.Downloading)?.Percent ?? 100}%", 12, color: Theme.Secondary, digits: true))
+                { MinWidth = 112, VerticalAlignment = VerticalAlignment.Center };
+            return Row(10, progress, Push("Cancel", Files.Cancel, small: small));
+        }
         var title = Files.IsReady(release) ? "Install Now" : UpdateDownload.CanInstall(release) ? "Update" : "Download";
         return Push(title, () => _ = Run(release), accent: accent, small: small);
     }

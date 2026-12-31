@@ -78,7 +78,7 @@ internal sealed class MainWindow : Window
         detail.Children.Add(_wash);
         detail.Children.Add(_corner);
         detail.Children.Add(_scroller);
-        detail.Children.Add(new Live(() => (UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Theme.Version), UpdateOffer, deferWhileCaptured: true));
+        detail.Children.Add(new Live(() => (UpdateChecker.Shared.Offered, Theme.Version), UpdateOffer));
 
         var root = new Grid();
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(208) });
@@ -252,10 +252,11 @@ internal sealed class MainWindow : Window
     /// <param name="animate">Snapshots show the card in place at once.</param>
     internal static Border OfferCard(UpdateChecker updates, UpdateChecker.Release release, bool animate = true)
     {
-        var buttons = Row(8, Spacer(),
+        // Only the buttons follow the download. Rebuilding the card would play its entrance again.
+        var buttons = UpdateFlow.Following(() => Row(8, Spacer(),
             UpdateFlow.IsDownloading ? null : Push("Skip This Version", () => updates.Skip(release)),
             UpdateFlow.IsDownloading ? null : Push("Later", updates.DismissOffer),
-            UpdateFlow.Action(release, accent: true));
+            UpdateFlow.Action(release, accent: true)));
         var card = new Border
         {
             Width = 460, Padding = new Thickness(16), CornerRadius = new CornerRadius(16),

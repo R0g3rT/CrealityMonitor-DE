@@ -17,7 +17,7 @@ public sealed class AboutPage : ContentControl
     public AboutPage()
     {
         Focusable = false;
-        Content = new Live(() => (Updates.State, UpdateDownload.Shared.Current, Updates.LastChecked, _copied), Build);
+        Content = new Live(() => (Updates.State, Updates.LastChecked, _copied), Build);
     }
 
     public static string SystemName

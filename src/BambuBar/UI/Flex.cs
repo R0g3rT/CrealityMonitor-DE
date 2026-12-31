@@ -18,6 +18,8 @@ public sealed class Flex : Panel
 
     public Orientation Orientation { get; set; } = Orientation.Vertical;
     public double Spacing { get; set; }
+    /// <summary>Ask only for what the children need, even with growing ones; those still share any extra room given.</summary>
+    public bool HugsContent { get; set; }
 
     private bool Horizontal => Orientation == Orientation.Horizontal;
 
@@ -57,7 +59,7 @@ public sealed class Flex : Panel
         }
         // Like a SwiftUI stack with a flexible child: it takes all the room it's offered, so the growing children get
         // their shares instead of being squeezed back to the stack's natural size.
-        if (growTotal > 0 && !double.IsInfinity(rest)) growUsed = Math.Max(growUsed, rest);
+        if (growTotal > 0 && !HugsContent && !double.IsInfinity(rest)) growUsed = Math.Max(growUsed, rest);
         return Make(used + growUsed, cross, horizontal);
     }
 

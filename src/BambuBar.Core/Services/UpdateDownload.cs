@@ -78,7 +78,7 @@ public sealed class UpdateDownload
                     done += read;
                     if (done > setup.Size) throw new IOException("The file is larger than listed.");
                     await target.WriteAsync(buffer.AsMemory(0, read), cancel.Token);
-                    var percent = (int)(done * 20 / setup.Size) * 5; // Few steps: each one rebuilds the button next to it.
+                    var percent = (int)(done * 100 / setup.Size);
                     if (Current is Step.Downloading d && d.Percent != percent) Set(new Step.Downloading(percent));
                 }
             }

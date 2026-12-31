@@ -45,7 +45,7 @@ public sealed class SettingsPage : ContentControl
         (Store.PanelShows(PrinterStore.PanelPart.Temperatures), Store.PanelShows(PrinterStore.PanelPart.Filament), Store.PanelShows(PrinterStore.PanelPart.Controls)),
         Store.ConfirmStop, ExpiredCertificates.Accepted,
         LoginItem.Shared.IsEnabled, LoginItem.Shared.DisabledBySystem, LoginItem.Shared.Error,
-        Updates.State, UpdateDownload.Shared.Current, Updates.LastChecked is { } last ? Format.Relative(last) : null, Updates.ChecksAutomatically,
+        Updates.State, Updates.LastChecked is { } last ? Format.Relative(last) : null, Updates.ChecksAutomatically,
         _editingConnection, _checkingConnection, _name.Text, _host.Text.Length == 0, _code.Password.Length >= 4,
         Store.Config is { } c ? Store.AnnouncedName(c.Serial) : null);
 

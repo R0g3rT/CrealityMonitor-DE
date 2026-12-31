@@ -626,9 +626,21 @@ internal static class Snapshots
                 var fits = true;
                 offer.LayoutUpdated += (_, _) => fits = Buttons(offer).All(b =>
                     b.TranslatePoint(new Point(b.ActualWidth, 0), offer).X <= offer.ActualWidth - 8 && b.TranslatePoint(new Point(), offer).X >= 8);
-                written.Add(await Render(offer, Path.Combine(dir, $"update-{name}-{suffix}.png")));
+                written.Add(await Render(new Border { Child = offer }, Path.Combine(dir, $"update-{name}-{suffix}.png")));
                 if (!fits) throw new InvalidOperationException("Update offer buttons are cut off: " + name);
             }
+            // While it downloads only the number moves: same card, same button, new percentage.
+            UpdateDownload.Shared.ShowDemo(new UpdateDownload.Step.Downloading(10));
+            var still = new Live(() => 0, () => MainWindow.OfferCard(UpdateChecker.Shared, release, animate: false));
+            var stage = new Window { Content = still, Left = -20000, Top = -20000, ShowActivated = false, ShowInTaskbar = false, SizeToContent = SizeToContent.WidthAndHeight };
+            stage.Show();
+            await Settle();
+            var (cardBefore, buttonBefore) = (still.Content, Buttons(still).Last());
+            UpdateDownload.Shared.ShowDemo(new UpdateDownload.Step.Downloading(11));
+            await Settle();
+            if (!ReferenceEquals(cardBefore, still.Content) || !ReferenceEquals(buttonBefore, Buttons(still).Last()) || !Texts(still).Any(t => t.Text.Contains("11")))
+                throw new InvalidOperationException("The update notice is rebuilt while downloading");
+            stage.Close();
             UpdateDownload.Shared.ShowDemo(new UpdateDownload.Step.Idle());
 
             // A fault with its actions, and the other appearance (light or dark) of a card.
@@ -696,6 +708,16 @@ internal static class Snapshots
             var child = VisualTreeHelper.GetChild(node, i);
             if (child is System.Windows.Controls.Primitives.ButtonBase button) yield return button;
             else foreach (var inner in Buttons(child)) yield return inner;
+        }
+    }
+
+    private static IEnumerable<TextBlock> Texts(DependencyObject node)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            if (child is TextBlock text) yield return text;
+            foreach (var inner in Texts(child)) yield return inner;
         }
     }
 

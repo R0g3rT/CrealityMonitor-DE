@@ -45,12 +45,14 @@ public sealed class MenuPanel : ContentControl
         Width = PanelWidth;
         _details.Content = new Live(DetailsKey, BuildDetails);
         _details.ScrollChanged += (_, _) => UpdateDetailsPadding();
-        Content = Pad(Column(10,
+        var column = Column(10,
             Pad(new Live(HeaderKey, Header), HorizontalPadding, 0, HorizontalPadding, 0),
             _camera,
             Grow(_details),
-            Pad(new Live(() => 0, Footer), HorizontalPadding, 0, HorizontalPadding, 0)),
-            0, 12, 0, 12);
+            Pad(new Live(() => 0, Footer), HorizontalPadding, 0, HorizontalPadding, 0));
+        // As tall as its content; only what doesn't fit the screen scrolls.
+        column.HugsContent = true;
+        Content = Pad(column, 0, 12, 0, 12);
     }
 
     private void UpdateDetailsPadding()
@@ -89,9 +91,9 @@ public sealed class MenuPanel : ContentControl
         Store.Config?.ModelName, Store.Phase, LinkLine(), Fleet ? Store.FleetSummary : null);
 
     private object DetailsKey() => Fleet
-        ? (true, Store.Toast, UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Store.Sessions.Count, Pages.FleetPage.Key())
+        ? (true, Store.Toast, UpdateChecker.Shared.Offered, Store.Sessions.Count, Pages.FleetPage.Key())
         : (false, Store.SelectedSerial, Store.Current?.Status, Store.Phase, Store.ChamberLightOn, Store.Speed,
-            Store.Toast, UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Store.Sessions.Count, Store.Discovered.Count, Store.Config,
+            Store.Toast, UpdateChecker.Shared.Offered, Store.Sessions.Count, Store.Discovered.Count, Store.Config,
             (Store.ShowPrintControls, Shows(PrinterStore.PanelPart.Temperatures), Shows(PrinterStore.PanelPart.Filament), Shows(PrinterStore.PanelPart.Controls)));
 
     private static bool Shows(PrinterStore.PanelPart part) => Store.PanelShows(part);
