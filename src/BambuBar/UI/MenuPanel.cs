@@ -83,9 +83,9 @@ public sealed class MenuPanel : ContentControl
         Store.Config?.ModelName, Store.Phase, LinkLine(), Fleet ? Store.FleetSummary : null);
 
     private object DetailsKey() => Fleet
-        ? (true, Store.Toast, UpdateChecker.Shared.Offered, Store.Sessions.Count, Pages.FleetPage.Key())
+        ? (true, Store.Toast, UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Store.Sessions.Count, Pages.FleetPage.Key())
         : (false, Store.SelectedSerial, Store.Current?.Status, Store.Phase, Store.ChamberLightOn, Store.Speed,
-            Store.Toast, UpdateChecker.Shared.Offered, Store.Sessions.Count, Store.Discovered.Count, Store.Config);
+            Store.Toast, UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Store.Sessions.Count, Store.Discovered.Count, Store.Config);
 
     private UIElement BuildDetails()
     {

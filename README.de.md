@@ -20,7 +20,7 @@ von Windows – direkt über das eigene Netzwerk, ohne Cloud-Konto.
 | Verbindung | Drucker mit abgelaufenem Creality-Zertifikat lassen sich nach eigener Zustimmung verbinden (siehe unten) |
 | Filament | Restmenge je CFS-Fach in Prozent, wie vom Drucker gemeldet |
 | Verlauf | Abschnitt „Letzte Drucke“ mit Ergebnis, Dauer und Zeitpunkt |
-| Updates | Die Update-Suche findet neue Versionen dieser Fassung |
+| Updates | Installierte Fassungen laden ein Update direkt in der App, prüfen die SHA256-Prüfsumme und starten es nach Rückfrage; die portable Fassung öffnet die Download-Seite |
 | Bedienung | Widgets lassen sich ohne Scrollen hinzufügen, Drucker und Sprache stehen in den Einstellungen oben |
 
 Vollständige Liste, Herkunft und Lizenzen: **[MOD_NOTICE.md](MOD_NOTICE.md)**

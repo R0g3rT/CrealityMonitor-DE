@@ -76,7 +76,7 @@ internal sealed class MainWindow : Window
         detail.Children.Add(_wash);
         detail.Children.Add(_corner);
         detail.Children.Add(_scroller);
-        detail.Children.Add(new Live(() => (UpdateChecker.Shared.Offered, Theme.Version), UpdateOffer));
+        detail.Children.Add(new Live(() => (UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Theme.Version), UpdateOffer, deferWhileCaptured: true));
 
         var root = new Grid();
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(208) });
@@ -169,7 +169,7 @@ internal sealed class MainWindow : Window
 
     private UIElement Sidebar()
     {
-        var items = new List<UIElement?> { Row(10, new System.Windows.Controls.Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Resources/CrealityMonitor.png")), Width = 34, Height = 34 }, Column(2, Text("CREALITY",14,Bold), Text("MONITOR",10,Semibold,Theme.Secondary))).WithMargin(12,8,8,24) };
+        var items = new List<UIElement?> { Row(10, new System.Windows.Controls.Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Resources/CrealityMonitor.png")), Width = 34, Height = 34 }, Column(2, Text("CREALITY",14,Bold), Text("MONITOR MOD",10,Semibold,Theme.Secondary))).WithMargin(12,8,8,24) };
         if (Store.HasMultiplePrinters) items.Add(SidebarPicker().WithMargin(0, 0, 0, 6));
         foreach (var section in AppSections.All)
         {
@@ -249,9 +249,9 @@ internal sealed class MainWindow : Window
     internal static Border OfferCard(UpdateChecker updates, UpdateChecker.Release release, bool animate = true)
     {
         var buttons = Row(8, Spacer(),
-            Push("Skip This Version", () => updates.Skip(release)),
-            Push("Later", updates.DismissOffer),
-            Push("Download", () => { Open(release.PageUrl); updates.DismissOffer(); }, accent: true));
+            UpdateFlow.IsDownloading ? null : Push("Skip This Version", () => updates.Skip(release)),
+            UpdateFlow.IsDownloading ? null : Push("Later", updates.DismissOffer),
+            UpdateFlow.Action(release, accent: true));
         var card = new Border
         {
             Width = 460, Padding = new Thickness(16), CornerRadius = new CornerRadius(16),
@@ -261,7 +261,7 @@ internal sealed class MainWindow : Window
             Child = Column(12,
                 Row(12, Icons.Make(UI.Icon.Download, 26, Theme.Brush(Palette.Accent)).Aligned(vertical: VerticalAlignment.Top),
                     Grow(Column(3, Text($"Creality Monitor {release.Version} is available", 13.5, Semibold),
-                        Text($"You have {updates.CurrentVersion}. Download and run the new installer; settings and printers stay.", 12, color: Theme.Secondary, wrap: true)))),
+                        Text(UpdateFlow.Detail(release), 12, color: Theme.Secondary, wrap: true)))),
                 buttons),
         };
         if (!animate) return card;

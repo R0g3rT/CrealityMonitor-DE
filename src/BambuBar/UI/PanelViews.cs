@@ -380,8 +380,8 @@ public static class PanelViews
         return Panel(Column(8,
             Row(8, Icons.Make(Icon.Download, 13, Theme.Brush(Palette.Accent)),
                 Grow(Text($"Creality Monitor {release.Version} is available", 11.5, Medium, wrap: true))),
-            Row(8, Spacer(), Plain(Text("Later", 11.5, color: Theme.Secondary), updates.DismissOffer, padding: new Thickness(6, 2, 6, 2)),
-            Push("Download", () => { Open(release.PageUrl); updates.DismissOffer(); }, small: true))), 12, 10);
+            Row(8, Spacer(), UpdateFlow.IsDownloading ? null : Plain(Text("Later", 11.5, color: Theme.Secondary), updates.DismissOffer, padding: new Thickness(6, 2, 6, 2)),
+            UpdateFlow.Action(release, small: true))), 12, 10);
     }
 
     public static FrameworkElement ToastView(PrinterStore.ToastMessage toast) => Panel(Row(8,

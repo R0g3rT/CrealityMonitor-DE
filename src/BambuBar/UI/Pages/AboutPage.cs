@@ -17,7 +17,7 @@ public sealed class AboutPage : ContentControl
     public AboutPage()
     {
         Focusable = false;
-        Content = new Live(() => (Updates.State, Updates.LastChecked, _copied), Build);
+        Content = new Live(() => (Updates.State, UpdateDownload.Shared.Current, Updates.LastChecked, _copied), Build);
     }
 
     public static string SystemName
@@ -59,18 +59,18 @@ public sealed class AboutPage : ContentControl
         {
             Text("Creality Monitor", 30, Bold, display: true),
             Text($"Version {AppInfo.Version} for Windows", 12.5, color: Theme.Secondary),
+            Text("Unofficial mod by R0g3rT · not from Creality", 12.5, Medium, Theme.Secondary),
             Text("Your Creality printer, one click away in the notification area.", 13, color: Theme.Tertiary),
         };
         if (Updates.Available is { } release)
         {
-            var get = Push($"Get Creality Monitor {release.Version}", () => Open(release.PageUrl), accent: true);
+            var get = UpdateFlow.Action(release, accent: true);
             get.HorizontalAlignment = HorizontalAlignment.Left;
             get.Margin = new Thickness(0, 6, 0, 0);
-            get.ToolTip = $"Opens the {release.Version} release on GitHub";
             heading.Add(get);
         }
         UIElement updateAction = Updates.Available is { } r
-            ? Push("Download", () => Open(r.PageUrl), small: true)
+            ? UpdateFlow.Action(r, small: true)
             : Updates.State is UpdateChecker.CheckState.Checking ? new Spinner(12) : Push("Check Now", () => _ = Updates.Check(), small: true);
 
         return Column(22,

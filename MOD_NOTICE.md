@@ -30,6 +30,8 @@ Weitere Bestandteile (.NET, WebView2, go2rtc, Windows Toolkit) mit ihren Lizenze
 - Restmenge je CFS-Fach in Prozent (Feld `percent` des Druckers)
 - Abschnitt „Letzte Drucke“ auf der Druckerseite, Verlauf mit 20 statt 5 Einträgen je Drucker
 - Update-Suche: im Original fest auf „Fehler“ gestellt, sucht jetzt nach neuen Versionen dieser Fassung auf GitHub
+- Direkt-Update: lädt das Setup aus dem Release dieser Fassung, vergleicht Größe und SHA256 mit den Angaben von GitHub und startet es nach Rückfrage (`UpdateDownload.cs`, `UpdateFlow.cs`)
+- Programmsymbol mit Eckband „MOD“ (`tools/mod/make_icon.py`), Hinweis „Inoffizielle Mod von R0g3rT · nicht von Creality“ auf der Info-Seite
 - Firmware-Version aus `DWIN sw ver`, wenn `printer sw ver` leer ist
 - Beschädigte `settings.json` wird als `settings.json.damaged` gesichert statt überschrieben
 - Widgets-Seite: Knöpfe zum Hinzufügen oben; Einstellungen: Drucker und Sprache vor den Farbthemen

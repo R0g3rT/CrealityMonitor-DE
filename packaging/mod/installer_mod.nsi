@@ -5,6 +5,7 @@
 Unicode True
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 !include "WinVer.nsh"
 !include "x64.nsh"
 
@@ -36,14 +37,21 @@ SetCompressor /SOLID lzma
 !define MUI_UNICON "${ICON}"
 !define MUI_WELCOMEPAGE_TITLE "${APPNAME} ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "Inoffizielle deutsche Fassung von Creality Monitor.$\r$\n$\r$\nKeine offizielle Version von Creality. Gepflegt von R0g3rT, Lizenz MIT.$\r$\n$\r$\nEin installierter originaler Creality Monitor bleibt erhalten. Beide nutzen dieselben Drucker und Einstellungen, es kann aber immer nur einer laufen."
+; /UPDATE (vom Programm gestartet): nur die Fortschrittsseite, danach startet die neue Version.
+Var UpdateMode
+
 ; Nicht mit Administratorrechten starten: Explorer oeffnet das Programm als angemeldeter Benutzer.
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION StartApp
 
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipOnUpdate
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipOnUpdate
 !insertmacro MUI_PAGE_LICENSE "${SRCDIR}\LICENSE.txt"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipOnUpdate
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipOnUpdate
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -54,7 +62,26 @@ Function StartApp
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\CrealityMonitor.exe"'
 FunctionEnd
 
+Function SkipOnUpdate
+  ${If} $UpdateMode = 1
+    Abort
+  ${EndIf}
+FunctionEnd
+
+Function .onInstSuccess
+  ${If} $UpdateMode = 1
+    Call StartApp
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
+  StrCpy $UpdateMode 0
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/UPDATE" $R1
+  ${IfNot} ${Errors}
+    StrCpy $UpdateMode 1
+  ${EndIf}
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "Creality Monitor braucht ein 64-Bit-Windows." /SD IDOK
     Abort

@@ -43,7 +43,7 @@ public sealed class SettingsPage : ContentControl
         Store.SelectedSerial, Store.MenuBarSerial, Store.MenuBarSession?.Id, Store.MenuBarStyle, Store.LinkSummary,
         Store.NotifyFinished, Store.NotifyFailed, Store.NotifyPaused, Store.NotifyStarted, Store.ConfirmStop, ExpiredCertificates.Accepted,
         LoginItem.Shared.IsEnabled, LoginItem.Shared.DisabledBySystem, LoginItem.Shared.Error,
-        Updates.State, Updates.LastChecked is { } last ? Format.Relative(last) : null, Updates.ChecksAutomatically,
+        Updates.State, UpdateDownload.Shared.Current, Updates.LastChecked is { } last ? Format.Relative(last) : null, Updates.ChecksAutomatically,
         _editingConnection, _checkingConnection, _name.Text, _host.Text.Length == 0, _code.Password.Length >= 4,
         Store.Config is { } c ? Store.AnnouncedName(c.Serial) : null);
 
@@ -260,11 +260,11 @@ public sealed class SettingsPage : ContentControl
         };
         string detail;
         if (state is UpdateChecker.CheckState.Failed f) detail = f.Message;
-        else if (state is UpdateChecker.CheckState.Available) detail = $"You have {Updates.CurrentVersion}. Download and run the new installer; settings and printers stay.";
+        else if (state is UpdateChecker.CheckState.Available a) detail = UpdateFlow.Detail(a.Release);
         else if (Updates.LastChecked is { } last) detail = $"Version {Updates.CurrentVersion} · last checked {Format.Relative(last)}";
         else detail = "Not checked yet";
         UIElement action = Updates.Available is { } release
-            ? Push("Download", () => Open(release.PageUrl), accent: true)
+            ? UpdateFlow.Action(release, accent: true)
             : state is UpdateChecker.CheckState.Checking ? new Spinner(14) : Push("Check Now", () => _ = Updates.Check());
         return Group("Updates", Icon.Download,
             Toggle("Check for updates automatically", Updates.ChecksAutomatically, v => Updates.ChecksAutomatically = v),

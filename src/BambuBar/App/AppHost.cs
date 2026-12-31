@@ -60,6 +60,8 @@ internal sealed class AppHost : IShell
 
         Store.Changed += OnStoreChanged;
         UpdateChecker.Shared.Changed += Live.Invalidate;
+        UpdateDownload.Shared.Changed += Live.Invalidate;
+        if (!args.IsDeveloperRun) UpdateDownload.Shared.Clean();
         Theme.Changed += OnThemeChanged;
         LoginItem.Shared.Changed += Live.Invalidate;
         // Relative times ("3s ago"), projected widget progress and the tray's tooltip move on their own.
@@ -284,9 +286,10 @@ internal sealed class AppHost : IShell
         switch (updates.State)
         {
             case UpdateChecker.CheckState.Available a:
-                if (MessageBox.Show(L10n.T($"Creality Monitor {a.Release.Version} is available. You have {updates.CurrentVersion}.\n\nOpen the download page?"),
+                var question = UpdateDownload.CanInstall(a.Release) ? "Download the update now?" : "Open the download page?";
+                if (MessageBox.Show(L10n.T($"Creality Monitor {a.Release.Version} is available. You have {updates.CurrentVersion}.\n\n{question}"),
                         L10n.T("Update available"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
-                    Ui.Open(a.Release.PageUrl);
+                    await UpdateFlow.Run(a.Release);
                 break;
             case UpdateChecker.CheckState.UpToDate:
                 MessageBox.Show(L10n.T($"Creality Monitor {updates.CurrentVersion} is the newest version."), L10n.T("You're up to date"), MessageBoxButton.OK, MessageBoxImage.Information);

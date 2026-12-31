@@ -613,17 +613,23 @@ internal static class Snapshots
             if (store.HasMultiplePrinters)
                 written.Add(await Render(Card(new MenuPanel(showsAllOverride: true), Theme.FlyoutColor), Path.Combine(dir, $"panel-fleet-{suffix}.png")));
 
-            // The update offer, in the window's corner and in the tray panel (380 wide, 14 margin). Every button must fit.
+            // The update offer, in the window's corner and in the tray panel (380 wide, 12 margin). Every button must fit.
             var release = new UpdateChecker.Release(AppInfo.Version + "9", "https://example.invalid");
-            foreach (var (name, offer) in new[] { ("window", (FrameworkElement)MainWindow.OfferCard(UpdateChecker.Shared, release, animate: false)),
-                         ("panel", new Border { Width = 352, Child = PanelViews.UpdateRow(release) }) })
+            foreach (var (name, step, inPanel) in new (string, UpdateDownload.Step, bool)[] {
+                         ("window", new UpdateDownload.Step.Idle(), false), ("panel", new UpdateDownload.Step.Idle(), true),
+                         ("window-loading", new UpdateDownload.Step.Downloading(100), false), ("panel-loading", new UpdateDownload.Step.Downloading(100), true),
+                         ("window-ready", new UpdateDownload.Step.Ready(release.Version, ""), false), ("panel-ready", new UpdateDownload.Step.Ready(release.Version, ""), true) })
             {
+                UpdateDownload.Shared.ShowDemo(step);
+                FrameworkElement offer = inPanel ? new Border { Width = 356, Child = PanelViews.UpdateRow(release) }
+                    : MainWindow.OfferCard(UpdateChecker.Shared, release, animate: false);
                 var fits = true;
                 offer.LayoutUpdated += (_, _) => fits = Buttons(offer).All(b =>
                     b.TranslatePoint(new Point(b.ActualWidth, 0), offer).X <= offer.ActualWidth - 8 && b.TranslatePoint(new Point(), offer).X >= 8);
                 written.Add(await Render(offer, Path.Combine(dir, $"update-{name}-{suffix}.png")));
                 if (!fits) throw new InvalidOperationException("Update offer buttons are cut off: " + name);
             }
+            UpdateDownload.Shared.ShowDemo(new UpdateDownload.Step.Idle());
 
             // The three widgets on a wallpaper.
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24) };

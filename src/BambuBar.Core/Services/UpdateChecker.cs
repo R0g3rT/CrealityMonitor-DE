@@ -28,12 +28,14 @@ public static class AppInfo
 
 /// <summary>
 /// Looks for a newer published release on GitHub. It only reads the public "latest release" endpoint (no account,
-/// no identifiers) and never installs anything itself: downloads happen on the release's GitHub page.
+/// no identifiers); <see cref="UpdateDownload"/> fetches the installer when the user asks for it.
 /// Lives on the main thread.
 /// </summary>
 public sealed class UpdateChecker
 {
-    public sealed record Release(string Version, string PageUrl);
+    /// <param name="Setup">Its installer, if the release has one GitHub lists a checksum for.</param>
+    public sealed record Release(string Version, string PageUrl, Setup? Setup = null);
+    public sealed record Setup(string Url, long Size, string Sha256);
 
     public abstract record CheckState
     {
@@ -65,7 +67,7 @@ public sealed class UpdateChecker
 
     public event Action? Changed;
 
-    public string CurrentVersion { get; init; } = AppInfo.Version;
+    public string CurrentVersion { get; init; } = AppArguments.Current.Value("--as-version") ?? AppInfo.Version; // For testing the update itself.
     public CheckState State { get; private set; } = new CheckState.Idle();
     public DateTime? LastChecked { get; private set; }
     /// <summary>Hidden from the unprompted offer for this run only ("Later").</summary>
@@ -144,6 +146,25 @@ public sealed class UpdateChecker
         [JsonPropertyName("html_url")] public string HtmlUrl { get; set; } = "";
         [JsonPropertyName("draft")] public bool Draft { get; set; }
         [JsonPropertyName("prerelease")] public bool Prerelease { get; set; }
+        [JsonPropertyName("assets")] public GitHubAsset[]? Assets { get; set; }
+    }
+
+    private sealed class GitHubAsset
+    {
+        [JsonPropertyName("name")] public string Name { get; set; } = "";
+        [JsonPropertyName("size")] public long Size { get; set; }
+        [JsonPropertyName("digest")] public string? Digest { get; set; }
+        [JsonPropertyName("browser_download_url")] public string Url { get; set; } = "";
+    }
+
+    /// <summary>The installer among a release's files: exact name, from this edition's repository, with a SHA-256.</summary>
+    private static Setup? FindSetup(GitHubRelease release, string version)
+    {
+        if (!version.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-')) return null;
+        var asset = release.Assets?.FirstOrDefault(a => a.Name == $"CrealityMonitor_{version}_Setup.exe");
+        if (asset?.Digest is not { Length: 71 } digest || !digest.StartsWith("sha256:", StringComparison.Ordinal) || asset.Size <= 0) return null;
+        return asset.Url.StartsWith($"{AppInfo.ModUrl}/releases/download/", StringComparison.OrdinalIgnoreCase)
+            ? new Setup(asset.Url, asset.Size, digest[7..]) : null;
     }
 
     /// <summary>The highest published version in a release list, or null when there is none yet. Pre-releases count:
@@ -154,7 +175,8 @@ public sealed class UpdateChecker
         foreach (var release in JsonSerializer.Deserialize<GitHubRelease[]>(data) ?? [])
         {
             if (release.Draft || release.TagName.Length == 0 || !release.HtmlUrl.StartsWith("https://github.com/", StringComparison.Ordinal)) continue;
-            var found = new Release(release.TagName.TrimStart('v', 'V'), release.HtmlUrl);
+            var version = release.TagName.TrimStart('v', 'V');
+            var found = new Release(version, release.HtmlUrl, FindSetup(release, version));
             if (newest is null || IsVersion(found.Version, newest.Version)) newest = found;
         }
         return newest;

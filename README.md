@@ -20,7 +20,7 @@ the desktop – directly over your own network, no cloud account needed.
 | Connection | Printers with an expired Creality certificate can be connected after you agree to it (see below) |
 | Filament | Remaining filament per CFS slot in percent, as reported by the printer |
 | History | “Recent prints” section with result, duration and time |
-| Updates | The update check finds new versions of this edition |
+| Updates | Installed copies download an update inside the app, verify its SHA-256 and start it after a question; portable copies open the release page |
 | Usability | Widgets can be added without scrolling; printers and language come first in the settings |
 
 Full list of changes, origins and licenses (German): **[MOD_NOTICE.md](MOD_NOTICE.md)**

@@ -4,3 +4,4 @@ Wordmark source: Creality Print official application resources, resources/web/ho
 Creality trademarks and original brand artwork remain the property of their respective owners.
 This independent adaptation is not an official Creality release.
 The inherited MIT code license does not grant ownership of third-party trademarks.
+German edition by R0g3rT: the product icon carries a "MOD" corner band to mark it as unofficial.
