@@ -613,6 +613,18 @@ internal static class Snapshots
             if (store.HasMultiplePrinters)
                 written.Add(await Render(Card(new MenuPanel(showsAllOverride: true), Theme.FlyoutColor), Path.Combine(dir, $"panel-fleet-{suffix}.png")));
 
+            // The update offer, in the window's corner and in the tray panel (380 wide, 14 margin). Every button must fit.
+            var release = new UpdateChecker.Release(AppInfo.Version + "9", "https://example.invalid");
+            foreach (var (name, offer) in new[] { ("window", (FrameworkElement)MainWindow.OfferCard(UpdateChecker.Shared, release, animate: false)),
+                         ("panel", new Border { Width = 352, Child = PanelViews.UpdateRow(release) }) })
+            {
+                var fits = true;
+                offer.LayoutUpdated += (_, _) => fits = Buttons(offer).All(b =>
+                    b.TranslatePoint(new Point(b.ActualWidth, 0), offer).X <= offer.ActualWidth - 8 && b.TranslatePoint(new Point(), offer).X >= 8);
+                written.Add(await Render(offer, Path.Combine(dir, $"update-{name}-{suffix}.png")));
+                if (!fits) throw new InvalidOperationException("Update offer buttons are cut off: " + name);
+            }
+
             // The three widgets on a wallpaper.
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24) };
             foreach (var size in Enum.GetValues<WidgetSize>())
@@ -660,6 +672,16 @@ internal static class Snapshots
             Environment.ExitCode = 1;
         }
         shell.Quit();
+    }
+
+    private static IEnumerable<System.Windows.Controls.Primitives.ButtonBase> Buttons(DependencyObject node)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            if (child is System.Windows.Controls.Primitives.ButtonBase button) yield return button;
+            else foreach (var inner in Buttons(child)) yield return inner;
+        }
     }
 
     private static Border Card(UIElement content, Color background) => new()

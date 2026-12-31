@@ -242,14 +242,19 @@ internal sealed class MainWindow : Window
     private static UIElement? UpdateOffer()
     {
         var updates = UpdateChecker.Shared;
-        if (updates.Offered is not { } release) return null;
+        return updates.Offered is { } release ? OfferCard(updates, release) : null;
+    }
+
+    /// <param name="animate">Snapshots show the card in place at once.</param>
+    internal static Border OfferCard(UpdateChecker updates, UpdateChecker.Release release, bool animate = true)
+    {
         var buttons = Row(8, Spacer(),
             Push("Skip This Version", () => updates.Skip(release)),
             Push("Later", updates.DismissOffer),
             Push("Download", () => { Open(release.PageUrl); updates.DismissOffer(); }, accent: true));
         var card = new Border
         {
-            Width = 380, Padding = new Thickness(16), CornerRadius = new CornerRadius(16),
+            Width = 460, Padding = new Thickness(16), CornerRadius = new CornerRadius(16),
             Background = Theme.Brush(Theme.FlyoutColor), BorderBrush = Theme.Fill(0.1), BorderThickness = new Thickness(1),
             Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 40, ShadowDepth = 8, Direction = 270, Opacity = 0.3 },
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(22),
@@ -259,6 +264,7 @@ internal sealed class MainWindow : Window
                         Text($"You have {updates.CurrentVersion}. Download and run the new installer; settings and printers stay.", 12, color: Theme.Secondary, wrap: true)))),
                 buttons),
         };
+        if (!animate) return card;
         // Slides in from the right.
         var slide = new TranslateTransform(40, 0);
         card.RenderTransform = slide;

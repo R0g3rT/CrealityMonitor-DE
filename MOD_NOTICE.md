@@ -1,6 +1,6 @@
 # Creality Monitor – deutsche Fassung (inoffiziell)
 
-**Version:** `1.6.0-de.2` = Creality Monitor 1.6.0 + deutscher Stand 2
+**Version:** `1.6.0-de.3` = Creality Monitor 1.6.0 + deutscher Stand 3
 **Gepflegt von:** R0g3rT
 **Lizenz:** MIT (wie Creality Monitor und Bambu Bar)
 
@@ -9,7 +9,7 @@ deutsche Oberfläche und behebt einige Schwächen des Originals.
 
 ## Versionsschema
 
-`<Creality-Version>-de.<Nummer>`, z. B. `1.6.0-de.2`. Die Nummer steigt bei jeder neuen Fassung.
+`<Creality-Version>-de.<Nummer>`, z. B. `1.6.0-de.3`. Die Nummer steigt bei jeder neuen Fassung.
 Beides steht in `Directory.Build.props`; Programm und Installer lesen es von dort.
 
 ## Worauf die Fassung aufbaut

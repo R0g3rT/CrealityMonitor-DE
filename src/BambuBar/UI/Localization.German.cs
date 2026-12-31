@@ -184,7 +184,7 @@ public static partial class L10n
         ["Up to date"] = "Aktuell", ["You're up to date"] = "Alles aktuell", ["Not checked yet"] = "Noch nicht geprüft", ["Couldn’t check"] = "Prüfung nicht möglich",
         ["Couldn’t check for updates"] = "Suche nach Updates nicht möglich", ["Creality Monitor is up to date"] = "Creality Monitor ist aktuell",
         ["Couldn’t reach GitHub. Check your connection and try again."] = "GitHub ist nicht erreichbar. Bitte die Verbindung prüfen und erneut versuchen.",
-        ["Skip This Version"] = "Diese Version überspringen", ["Open the download page?"] = "Download-Seite öffnen?",
+        ["Skip This Version"] = "Version überspringen", ["Open the download page?"] = "Download-Seite öffnen?",
         ["Looks for new versions of this German edition on GitHub."] = "Sucht auf GitHub nach neuen Versionen dieser deutschen Fassung.",
         ["Show Widgets"] = "Widgets anzeigen",
         ["See what each widget size shows, put your printers on the desktop, and choose where they sit."] = "Größen ansehen, Drucker auf den Desktop legen und frei anordnen.",

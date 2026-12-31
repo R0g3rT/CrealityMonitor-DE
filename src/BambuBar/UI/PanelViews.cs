@@ -373,15 +373,15 @@ public static class PanelViews
         return Panel(content, 14, 11, color);
     }
 
-    /// <summary>A newer release, one line above the footer.</summary>
+    /// <summary>A newer release, above the footer. The buttons sit below the text, longer translations need the width.</summary>
     public static FrameworkElement UpdateRow(UpdateChecker.Release release)
     {
         var updates = UpdateChecker.Shared;
-        return Panel(Row(8,
-            Icons.Make(Icon.Download, 13, Theme.Brush(Palette.Accent)),
-            Grow(Text($"Creality Monitor {release.Version} is available", 11.5, Medium)),
-            Plain(Text("Later", 11.5, color: Theme.Secondary), updates.DismissOffer, padding: new Thickness(6, 2, 6, 2)),
-            Push("Download", () => { Open(release.PageUrl); updates.DismissOffer(); }, small: true)), 12, 10);
+        return Panel(Column(8,
+            Row(8, Icons.Make(Icon.Download, 13, Theme.Brush(Palette.Accent)),
+                Grow(Text($"Creality Monitor {release.Version} is available", 11.5, Medium, wrap: true))),
+            Row(8, Spacer(), Plain(Text("Later", 11.5, color: Theme.Secondary), updates.DismissOffer, padding: new Thickness(6, 2, 6, 2)),
+            Push("Download", () => { Open(release.PageUrl); updates.DismissOffer(); }, small: true))), 12, 10);
     }
 
     public static FrameworkElement ToastView(PrinterStore.ToastMessage toast) => Panel(Row(8,
