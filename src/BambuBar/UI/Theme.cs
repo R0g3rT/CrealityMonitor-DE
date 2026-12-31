@@ -30,18 +30,32 @@ public static class Theme
     public static event Action? Changed;
     public static bool TaskbarDark { get; private set; } = true;
     public static ColorTheme Current => _current;
-    public static bool Dark => _override ?? Current.IsDark;
+    private static bool _dark, _appsDark;
+    public static bool Dark => _override ?? _dark;
+    /// <summary>"system" follows Windows' app mode, "light" and "dark" stay. Midnight Violet starts out dark.</summary>
+    public static string Mode => SettingsStore.Shared.GetString("appearance") is ("system" or "light" or "dark") and var mode ? mode : Current.IsDark ? "dark" : "system";
+    private static bool WantsDark => Mode switch { "dark" => true, "light" => false, _ => _appsDark };
+    public static void SetMode(string mode)
+    {
+        SettingsStore.Shared.Set("appearance", mode);
+        if (WantsDark == _dark) { Live.Invalidate(); return; }
+        _dark = WantsDark;
+        Version++;
+        Changed?.Invoke();
+    }
     public static bool? CurrentOverride => _override;
     static Theme() => Read();
     public static void Read()
     {
         using var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         var taskbarDark=key?.GetValue("SystemUsesLightTheme") is int value ? value==0 : true;
+        _appsDark=key?.GetValue("AppsUseLightTheme") is 0;
         var requested=AppArguments.Current.Value("--theme") ?? SettingsStore.Shared.GetString("colorTheme") ?? "mist";
         var theme=Themes.FirstOrDefault(t=>t.Id==requested) ?? Themes[2];
         var selected=theme.Id;
-        if(_selected==selected && TaskbarDark==taskbarDark && Version>0)return;
-        _selected=selected;_current=theme;TaskbarDark=taskbarDark;Version++;Changed?.Invoke();
+        _current=theme;
+        if(_selected==selected && TaskbarDark==taskbarDark && _dark==WantsDark && Version>0)return;
+        _selected=selected;_dark=WantsDark;TaskbarDark=taskbarDark;Version++;Changed?.Invoke();
     }
     public static void Select(string id)
     {
@@ -50,7 +64,11 @@ public static class Theme
         SettingsStore.Shared.Set("colorTheme",id);
         if (_selected == id) return;
         _selected = id;
+        // The dark palette is meant to be seen dark; leaving it gives the choice back to Windows.
+        if (theme.IsDark) SettingsStore.Shared.Set("appearance", "dark");
+        else if (_current.IsDark) SettingsStore.Shared.Set("appearance", "system");
         _current = theme;
+        _dark = WantsDark;
         Version++;
         Changed?.Invoke();
     }
@@ -71,9 +89,10 @@ public static class Theme
     public static Color AccentColor=>Hex(Current.Accent);
     public static Color HighlightColor=>Hex(Current.Highlight);
     public static Color DetailColor=>Hex(Current.Detail);
-    public static Color WindowColor=>Dark&&!Current.IsDark ? Hex("#111318") : Hex(Current.Background);
-    public static Color SurfaceColor=>Dark&&!Current.IsDark ? Hex("#1C1F25") : Hex(Current.Surface);
-    public static Color PrimaryColor=>Dark&&!Current.IsDark ? Hex("#F0F2F7") : Hex(Current.Text);
+    // A palette shown in the other mode keeps its accents on neutral surfaces.
+    public static Color WindowColor=>Dark==Current.IsDark ? Hex(Current.Background) : Hex(Dark ? "#111318" : "#F4F5F7");
+    public static Color SurfaceColor=>Dark==Current.IsDark ? Hex(Current.Surface) : Hex(Dark ? "#1C1F25" : "#FFFFFF");
+    public static Color PrimaryColor=>Dark==Current.IsDark ? Hex(Current.Text) : Hex(Dark ? "#F0F2F7" : "#20242B");
     public static Color FlyoutColor=>SurfaceColor;
     public static Brush Surface=>Brush(SurfaceColor);
     public static Brush Primary=>Brush(PrimaryColor);

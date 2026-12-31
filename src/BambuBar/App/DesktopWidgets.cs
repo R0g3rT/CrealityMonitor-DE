@@ -39,6 +39,16 @@ public sealed class DesktopWidgets
 
     public event Action? Changed;
 
+    public const double LeastOpacity = 0.3;
+    private const string OpacityKey = "widgetOpacity";
+
+    /// <summary>How solid the widgets' background is; text and colours stay solid.</summary>
+    public double Opacity
+    {
+        get => Math.Clamp(SettingsStore.Shared.GetDouble(OpacityKey) ?? 1, LeastOpacity, 1);
+        set { SettingsStore.Shared.Set(OpacityKey, Math.Clamp(value, LeastOpacity, 1)); Live.Invalidate(); }
+    }
+
     public IReadOnlyList<Placement> Placements => _windows.Select(w => w.Placement).ToList();
 
     /// <summary>Puts back the widgets from last time.</summary>
@@ -168,10 +178,10 @@ internal sealed class WidgetWindow : Window
         var snapshot = Snapshot() with { SavedAt = default };
         var now = DateTime.UtcNow;
         var state = new WidgetState(snapshot, now);
-        return (snapshot, Placement.Size, state.PercentText, state.MinutesLeft, now.Minute);
+        return (snapshot, Placement.Size, state.PercentText, state.MinutesLeft, now.Minute, DesktopWidgets.Shared.Opacity);
     }
 
-    private UIElement Build() => WidgetViews.Framed(Placement.Size, Snapshot(), DateTime.UtcNow);
+    private UIElement Build() => WidgetViews.Framed(Placement.Size, Snapshot(), DateTime.UtcNow, opacity: DesktopWidgets.Shared.Opacity);
 
     private void OpenPrinter()
     {

@@ -169,6 +169,7 @@ Check(CrealityErrors.Describe("999999", null).Contains("999999"), "Unknown fault
 ErrorChecks.Run(Check);
 await LanChecks.Offline(Check);
 await UpdateChecks.Run(Check);
+await ExtrasChecks.Run(Check);
 if (args.Contains("--wss-thumbnail-live"))
     await LanChecks.ThumbnailLive(DeviceHost("CREALITY_TEST_WSS_HOST"), Check);
 if (args.Contains("--wss-live"))

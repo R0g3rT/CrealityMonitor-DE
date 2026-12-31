@@ -201,7 +201,7 @@ internal sealed class AppHost : IShell
         _tray.Update(TrayIconArt.Icon(state, size), L10n.T(state.Tooltip));
     }
 
-    private enum MenuCommand { Open = 1, Settings, Refresh, Pause, Resume, Stop, Light, Updates, Widgets, Quit, OpenCrealityPrint, PrinterBase = 100 }
+    private enum MenuCommand { Open = 1, Settings, Refresh, Pause, Resume, Stop, Light, Updates, Widgets, Quit, OpenCrealityPrint, Camera, PrinterBase = 100 }
 
     /// <summary>The right-click menu: the app's commands, which macOS puts in its menu bar.</summary>
     private void ShowTrayMenu(int x, int y)
@@ -240,10 +240,14 @@ internal sealed class AppHost : IShell
         var state = Store.Status?.State;
         var online = Store.IsOnline;
         Add(menu, MenuCommand.Refresh, "Refresh", Store.IsConfigured);
-        Add(menu, MenuCommand.Pause, "Pause", online && state is JobState.Printing or JobState.Preparing);
-        Add(menu, MenuCommand.Resume, "Resume", online && state is JobState.Paused);
-        Add(menu, MenuCommand.Stop, "Stop…", online && (state?.CanControl() ?? false));
+        if (Store.ShowPrintControls)
+        {
+            Add(menu, MenuCommand.Pause, "Pause", online && state is JobState.Printing or JobState.Preparing);
+            Add(menu, MenuCommand.Resume, "Resume", online && state is JobState.Paused);
+            Add(menu, MenuCommand.Stop, "Stop…", online && (state?.CanControl() ?? false));
+        }
         Add(menu, MenuCommand.Light, Store.ChamberLightOn ? "Turn Chamber Light Off" : "Turn Chamber Light On", online && Store.Status?.ChamberLightOn is not null);
+        Add(menu, MenuCommand.Camera, "View camera", Store.IsConfigured);
         Separator();
         Add(menu, MenuCommand.Widgets, "Widgets…");
         Add(menu, MenuCommand.Settings, "Settings…");
@@ -263,6 +267,7 @@ internal sealed class AppHost : IShell
             case MenuCommand.Open: ShowMainWindow(); break;
             case MenuCommand.OpenCrealityPrint: _ = Shell.OpenCrealityPrintAsync(showDialogOnError: true); break;
             case MenuCommand.Settings: Shell.ShowMainWindow(AppSection.Settings); break;
+            case MenuCommand.Camera: CameraWindow.Open(Store.Current?.Id); break;
             case MenuCommand.Widgets: Shell.ShowMainWindow(AppSection.Widgets); break;
             case MenuCommand.Refresh: Store.Refresh(); break;
             case MenuCommand.Pause: Store.Pause(); break;

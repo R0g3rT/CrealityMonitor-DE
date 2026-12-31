@@ -228,6 +228,17 @@ public sealed class PrinterSession : IDisposable
 
     // MARK: - Updates
 
+    /// <summary>Faults the person chose not to see for this printer.</summary>
+    public Func<PrinterIssue, bool>? IsIgnored { get; set; }
+
+    /// <summary>Takes newly ignored faults out of the status on screen, without waiting for the next report.</summary>
+    public void ApplyIgnored()
+    {
+        if (Status is not { } status || IsIgnored is not { } ignored || !status.Issues.Any(ignored)) return;
+        Status = status with { Issues = status.Issues.Where(i => !ignored(i)).ToValueList() };
+        Changed?.Invoke();
+    }
+
     private void OnPhaseChanged(ConnectionPhase phase)
     {
         if (phase is ConnectionPhase.Unauthorized && FallbackCodes.Count > 0)
@@ -251,6 +262,7 @@ public sealed class PrinterSession : IDisposable
         // A copy: the connection keeps the status it reported to compare the next one against.
         var fresh = reported with { };
         fresh.Fit(Config.Model);
+        if (IsIgnored is { } ignored && fresh.Issues.Any(ignored)) fresh.Issues = fresh.Issues.Where(i => !ignored(i)).ToValueList();
         var old = Status;
         Status = fresh;
         if (Config.UseDeviceName == true && fresh.Hostname is { } name && name != Config.Name && name != Id)

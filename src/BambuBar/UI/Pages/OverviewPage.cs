@@ -24,11 +24,14 @@ public sealed class OverviewPage : ContentControl
     public OverviewPage()
     {
         Focusable = false;
-        Content = new Live(() => (Store.Current?.Id, Store.Status, Store.Phase, Store.Config, Store.ChamberLightOn, Store.Speed, Store.Toast, _name.IsEditing, RecentKey()),
-            Build);
+        // The camera sits between two parts that rebuild with every report; it must not be rebuilt with them.
+        Content = Column(16, new Live(Key, BuildTop), new CameraPreview(CameraView.Place.Page), new Live(Key, BuildRest));
     }
 
-    private UIElement Build()
+    private object Key() => (Store.Current?.Id, Store.Status, Store.Phase, Store.Config, Store.ChamberLightOn, Store.Speed, Store.Toast,
+        _name.IsEditing, RecentKey(), Store.ShowPrintControls, CameraPreview.IsOn(CameraView.Place.Page));
+
+    private UIElement BuildTop()
     {
         var title = _name.Element();
         var subtitle = Subtitle();
@@ -40,7 +43,7 @@ public sealed class OverviewPage : ContentControl
         if (Store.Status is { } status && Store.IsOnline)
         {
             rows.Add(JobHero(status, compact: false));
-            if (status.State.CanControl())
+            if (status.State.CanControl() && Store.ShowPrintControls)
             {
                 var controls = PrintControls(status);
                 controls.MaxWidth = 520;
@@ -49,6 +52,21 @@ public sealed class OverviewPage : ContentControl
                 if (status.ControlsLocked) rows.Add(LockedNote());
             }
             foreach (var issue in status.Issues) rows.Add(IssueBanner(issue));
+            if (!CameraPreview.IsOn(CameraView.Place.Page))
+                rows.Add(Link("Show the camera on this page", () => CameraPreview.Set(CameraView.Place.Page, true), Icon.Video).Aligned(HorizontalAlignment.Left));
+        }
+        else
+        {
+            rows.Add(ConnectionCard());
+        }
+        return Column(16, [.. rows]);
+    }
+
+    private UIElement BuildRest()
+    {
+        var rows = new List<UIElement?>();
+        if (Store.Status is { } status && Store.IsOnline)
+        {
             rows.Add(Metrics(status));
             if (status.Ams.Count > 0 || status.ExternalSpool?.IsLoaded == true) rows.Add(Section("Filament", FilamentStrip(status)));
             rows.Add(RecentPrints());
@@ -56,7 +74,6 @@ public sealed class OverviewPage : ContentControl
         }
         else
         {
-            rows.Add(ConnectionCard());
             rows.Add(RecentPrints());
         }
         if (Store.Toast is { } toast) rows.Add(ToastView(toast));

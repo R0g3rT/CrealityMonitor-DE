@@ -365,12 +365,21 @@ public static class PanelViews
         var color = issue.Severity <= IssueSeverity.Fatal ? Palette.Failed : issue.Severity == IssueSeverity.Serious ? Palette.Paused : Palette.Preparing;
         var code = issue.DisplayCode is { Length: > 0 } ? $"[{issue.DisplayCode}]" : issue.Id;
         var meta = Row(8, Text(code, 10, color: Theme.Secondary, mono: true),
-            issue.WikiUrl is { } url ? Link("Wiki", () => Open(url), size: 10.5) : null);
+            issue.WikiUrl is { } url ? Link("Wiki", () => Open(url), size: 10.5) : null,
+            Link("Copy code", () => CopyCode(issue), size: 10.5),
+            Store.Current is { } session ? Link("Ignore", () => Store.IgnoreIssue(session.Id, issue), size: 10.5, tip: "Hides this message for this printer. Bring it back on the Notifications page.") : null);
         meta.HorizontalAlignment = HorizontalAlignment.Left;
         var content = Row(10,
             Icons.Make(issue.Severity <= IssueSeverity.Serious ? Icon.Warning : Icon.Info, 14, Theme.Brush(color)).Aligned(vertical: VerticalAlignment.Top),
             Grow(Column(3, Text(issue.Description(L10n.Language), 11.5, Medium, wrap: true), meta)));
         return Panel(content, 14, 11, color);
+    }
+
+    private static void CopyCode(PrinterIssue issue)
+    {
+        try { Clipboard.SetText(IssueRules.CodeOf(issue)); }
+        catch (System.Runtime.InteropServices.COMException) { return; }  // the clipboard is busy in another app
+        Store.ShowToast("Code copied");
     }
 
     /// <summary>A newer release, above the footer. The buttons sit below the text, longer translations need the width.</summary>

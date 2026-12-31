@@ -8,7 +8,7 @@ von Windows – direkt über das eigene Netzwerk, ohne Cloud-Konto.
 >
 > 🇬🇧 **English version:** [README.md](README.md)
 
-**Aktuelle Version:** `1.6.0-de.3` (Creality Monitor 1.6.0 + deutscher Stand 3) · Windows x64
+**Aktuelle Version:** `1.6.0-de.4` (Creality Monitor 1.6.0 + deutscher Stand 4) · Windows x64
 
 ---
 
@@ -21,6 +21,11 @@ von Windows – direkt über das eigene Netzwerk, ohne Cloud-Konto.
 | Filament | Restmenge je CFS-Fach in Prozent, wie vom Drucker gemeldet |
 | Verlauf | Abschnitt „Letzte Drucke“ mit Ergebnis, Dauer und Zeitpunkt |
 | Updates | Installierte Fassungen laden ein Update direkt in der App, prüfen die SHA256-Prüfsumme und starten es nach Rückfrage; die portable Fassung öffnet die Download-Seite |
+| Fehler | Fehlermeldungen je Drucker ignorieren und Code kopieren; derselbe Fehler meldet sich höchstens alle sechs Stunden |
+| Kamera | Livebild auf der Druckerseite und im Tray-Fenster (ab Werk aus), `Strg+K` öffnet das Fenster |
+| Aktivität | Verbindungen, Drucke, Fehler und Befehle mit Filter und Export |
+| Einrichtung | Das eigene Netzwerk nach Creality-Druckern durchsuchen |
+| Darstellung | Hell, dunkel oder wie Windows; Widgets mit Transparenz; Inhalt des Tray-Fensters wählbar; Pause und Stopp ausblendbar |
 | Bedienung | Widgets lassen sich ohne Scrollen hinzufügen, Drucker und Sprache stehen in den Einstellungen oben |
 
 Vollständige Liste, Herkunft und Lizenzen: **[MOD_NOTICE.md](MOD_NOTICE.md)**
@@ -29,7 +34,7 @@ Vollständige Liste, Herkunft und Lizenzen: **[MOD_NOTICE.md](MOD_NOTICE.md)**
 
 ## Installation
 
-1. **`CrealityMonitor_1.6.0-de.3_Setup.exe`** unter [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) herunterladen und ausführen.
+1. **`CrealityMonitor_1.6.0-de.4_Setup.exe`** unter [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) herunterladen und ausführen.
    Alternativ die portable ZIP: irgendwohin entpacken und `CrealityMonitor.exe` starten.
 2. Der Installer ist nicht digital signiert. Zeigt Windows „Der Computer wurde durch Windows geschützt“:
    **Weitere Informationen → Trotzdem ausführen**.

@@ -30,6 +30,7 @@ public sealed class WidgetsPage : ContentControl
     private UIElement Build() => Column(24,
         PageHeader("Widgets", "Your printers on the desktop, in three sizes."),
         HowTo(),
+        Transparency(),
         Reuse.Place(_showcase));
 
     private static FrameworkElement HowTo()
@@ -50,6 +51,19 @@ public sealed class WidgetsPage : ContentControl
             Row(10, [.. buttons]).Aligned(HorizontalAlignment.Left).WithMargin(34, 4, 0, 0),
             count > 0 ? Text(count == 1 ? "One widget is on your desktop." : $"{count} widgets are on your desktop.", 11.5, color: Theme.Secondary).WithMargin(34, 0, 0, 0) : null);
         return Column(10, SectionLabel("Add a widget"), Panel(steps, 16, 16));
+    }
+
+    private static FrameworkElement Transparency()
+    {
+        static string Percent(double value) => $"{value * 100:0}%";
+        var value = Text(Percent(DesktopWidgets.Shared.Opacity), 12.5, Semibold, digits: true).Sized(width: 48);
+        var slider = new Slider { Minimum = DesktopWidgets.LeastOpacity, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true, SmallChange = 0.05, LargeChange = 0.1,
+            Value = DesktopWidgets.Shared.Opacity, Width = 220, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(slider, L10n.T("Background opacity"));
+        slider.ValueChanged += (_, e) => { DesktopWidgets.Shared.Opacity = e.NewValue; value.Text = Percent(e.NewValue); };
+        return Column(10, SectionLabel("Transparency"), Panel(Column(8,
+            Row(12, Text("Background opacity", 12.5), Spacer(), slider, value),
+            Text("Applies to the widgets on your desktop right away. Text and colours stay solid.", 11.5, color: Theme.Secondary, wrap: true)), 16, 16));
     }
 
     private static FrameworkElement Step(int n, Icon icon, string text)

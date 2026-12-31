@@ -76,7 +76,7 @@ public sealed class PrinterStore
         public const string Printers = "printers", Selected = "selectedPrinter", MenuBarPrinter = "menuBarPrinter",
             MenuBarStyle = "menuBarStyle", NotifyFinished = "notifyFinished", NotifyFailed = "notifyFailed",
             NotifyPaused = "notifyPaused", NotifyStarted = "notifyStarted", ConfirmStop = "confirmStop",
-            PanelShowsAll = "panelShowsAllPrinters";
+            PanelShowsAll = "panelShowsAllPrinters", ShowPrintControls = "showPrintControls", PanelHidden = "panelHidden";
     }
 
     public PrinterStore(SettingsStore settings, ICredentialStore credentials, INotifier notifier, HistoryStore history,
@@ -89,6 +89,26 @@ public sealed class PrinterStore
         _discovery = discovery ?? new PrinterDiscovery(AppArguments.Current.Has("--emulator") ? [2121] : []);
         _insecureTls = AppArguments.Current.InsecureTls;
         SelectedSerial = settings.GetString(Keys.Selected);
+        Issues = new IssueRules(settings);
+    }
+
+    /// <summary>Ignored faults and how often one is announced.</summary>
+    public IssueRules Issues { get; }
+
+    public void IgnoreIssue(string serial, PrinterIssue issue)
+    {
+        if (Session(serial) is not { } session) return;
+        Issues.Ignore(session.Id, issue, issue.Description(_settings.Language));
+        session.ApplyIgnored();
+        NotifyChanged();
+    }
+
+    /// <summary>The fault is back with the printer's next report, if it still stands.</summary>
+    public void ShowIssueAgain(IssueRules.Ignored item)
+    {
+        Issues.ShowAgain(item);
+        if (!IsDemo) Session(item.Serial)?.Refresh();
+        NotifyChanged();
     }
 
     // MARK: - Preferences
@@ -122,6 +142,25 @@ public sealed class PrinterStore
     {
         get => _settings.GetBool(Keys.PanelShowsAll) ?? false;
         set { _settings.Set(Keys.PanelShowsAll, value); NotifyChanged(); }
+    }
+
+    /// <summary>Pause, stop and speed in the window, the tray panel and the tray menu.</summary>
+    public bool ShowPrintControls
+    {
+        get => _settings.GetBool(Keys.ShowPrintControls) ?? true;
+        set { _settings.Set(Keys.ShowPrintControls, value); NotifyChanged(); }
+    }
+
+    /// <summary>The parts of the tray panel that can be turned off. The job and faults always show.</summary>
+    public enum PanelPart { Temperatures, Filament, Controls }
+
+    public bool PanelShows(PanelPart part) => !(_settings.GetString(Keys.PanelHidden) ?? "").Split(',').Contains(part.ToString());
+
+    public void SetPanelShows(PanelPart part, bool shows)
+    {
+        var hidden = Enum.GetValues<PanelPart>().Where(p => p == part ? !shows : !PanelShows(p));
+        _settings.Set(Keys.PanelHidden, string.Join(",", hidden));
+        NotifyChanged();
     }
 
     private void SetNotify(string key, bool value)
@@ -232,7 +271,9 @@ public sealed class PrinterStore
     {
         var session = new PrinterSession(ResolveName(config), _credentials);
         session.StatusChanged += (s, old, fresh, canceled) => TrackJob(s, old, fresh, canceled);
-        session.Acknowledged += (s, _, ok, reason) => OnAcknowledged(s, ok, reason);
+        session.IsIgnored = issue => Issues.IsIgnored(session.Id, issue);
+        session.PhaseChanged += LogPhase;
+        session.Acknowledged += (s, command, ok, reason) => OnAcknowledged(s, command, ok, reason);
         session.ProfileChanged += SaveConfigs;
         session.Changed += NotifyChanged;
         _sessions.Add(session);
@@ -438,6 +479,7 @@ public sealed class PrinterStore
         session.Stop();
         session.Dispose();
         _credentials.RemoveAccessCode(serial);
+        Issues.Forget(session.Id);
         _sessions.Remove(session);
         if (SelectedSerial == serial) SelectedSerial = _sessions.FirstOrDefault()?.Id;
         if (MenuBarSerial == serial) _settings.Remove(Keys.MenuBarPrinter);
@@ -476,6 +518,15 @@ public sealed class PrinterStore
             session.Restart();
         }
         NotifyChanged();
+    }
+
+    /// <summary>Asks the PC's own network for Creality printers. Those found join <see cref="Discovered"/>, and a known printer
+    /// that moved to another address is followed as usual.</summary>
+    public async Task<NetworkScan.Result> ScanNetwork(Action<int>? progress = null, CancellationToken token = default)
+    {
+        var result = await NetworkScan.Run(null, progress is null ? null : p => MainThread.Post(() => progress(p)), token);
+        foreach (var printer in result.Printers) OnFound(printer);
+        return result with { Expired = result.Expired.Where(h => !_sessions.Any(s => Address(s.Config.Host) == h)).ToList() };
     }
 
     // MARK: - Access codes from slicers
@@ -580,6 +631,7 @@ public sealed class PrinterStore
     {
         if (Current is not { } current || !EnsureControllable(current)) return;
         current.Pause();
+        Log(current, ActivityLog.Category.Action, "Pause sent");
         ShowToast("Pausing…");
     }
 
@@ -587,6 +639,7 @@ public sealed class PrinterStore
     {
         if (Current is not { } current || !EnsureControllable(current)) return;
         current.Resume();
+        Log(current, ActivityLog.Category.Action, "Resume sent");
         ShowToast("Resuming…");
     }
 
@@ -601,15 +654,38 @@ public sealed class PrinterStore
             if (!confirm(title, message)) return;
         }
         current.StopPrint();
+        Log(current, ActivityLog.Category.Action, "Stop sent");
         ShowToast("Stopping…");
     }
 
-    public void ToggleLight() => Current?.ToggleLight();
+    public void ToggleLight()
+    {
+        if (Current is not { } current) return;
+        current.ToggleLight();
+        Log(current, ActivityLog.Category.Action, current.ChamberLightOn ? "Light on sent" : "Light off sent");
+    }
 
     public void SetSpeed(SpeedLevel level)
     {
         if (Current is not { } current || !EnsureControllable(current)) return;
         current.SetSpeed(level);
+        Log(current, ActivityLog.Category.Action, "Speed sent", level.Title());
+    }
+
+    // MARK: - Activity
+
+    private static void Log(PrinterSession session, ActivityLog.Category category, string text, string? detail = null, bool failed = false) =>
+        ActivityLog.Shared.Add(category, session.Config.Name, text, detail, failed);
+
+    private static void LogPhase(PrinterSession session, ConnectionPhase phase)
+    {
+        switch (phase)
+        {
+            case ConnectionPhase.Online: Log(session, ActivityLog.Category.Connection, "Connected"); break;
+            case ConnectionPhase.Offline offline: Log(session, ActivityLog.Category.Connection, "No connection", offline.Reason, true); break;
+            case ConnectionPhase.Unauthorized: Log(session, ActivityLog.Category.Connection, "Access code rejected", failed: true); break;
+            case ConnectionPhase.CertificateRejected rejected: Log(session, ActivityLog.Category.Connection, "Certificate not trusted", rejected.Reason, true); break;
+        }
     }
 
     /// <summary>Print commands need the printer in Developer Mode; say so instead of sending something it will refuse.</summary>
@@ -623,8 +699,9 @@ public sealed class PrinterStore
         return true;
     }
 
-    private void OnAcknowledged(PrinterSession session, bool ok, string? reason)
+    private void OnAcknowledged(PrinterSession session, string command, bool ok, string? reason)
     {
+        Log(session, ActivityLog.Category.Action, ok ? "Command confirmed" : "Command not confirmed", reason ?? command, !ok);
         if (ok) return;
         var detail = (reason ?? "").Contains("verify", StringComparison.OrdinalIgnoreCase)
             ? "The printer did not authorize this command."
@@ -664,6 +741,8 @@ public sealed class PrinterStore
             var sameJob = current?.Name == name && (current?.TaskId is null || fresh.TaskId is null || current.TaskId == fresh.TaskId);
             if (!sameJob)
             {
+                Issues.PrintStarted(serial);
+                Log(session, ActivityLog.Category.Print, old is null ? "Print running" : "Print started", name);
                 // Anything still marked running on this printer ended while the app wasn't looking.
                 foreach (var job in History.Where(j => j.PrinterSerial == serial && j.Outcome == JobOutcome.Running)) job.Outcome = JobOutcome.Ended;
                 var elapsed = EstimateElapsed(fresh);
@@ -697,6 +776,10 @@ public sealed class PrinterStore
                     // Straight back to idle without FINISH: stopped from the printer, or the report was missed.
                     _ => canceled ? JobOutcome.Canceled : JobOutcome.Ended,
                 };
+                Log(session, ActivityLog.Category.Print, job.Outcome switch
+                {
+                    JobOutcome.Finished => "Print finished", JobOutcome.Failed => "Print failed", JobOutcome.Canceled => "Print canceled", _ => "Print ended",
+                }, name, job.Outcome == JobOutcome.Failed);
                 if (notify) NotifyEnd(job, fresh, prefix, serial);
             }
             if (job != before)
@@ -705,12 +788,16 @@ public sealed class PrinterStore
                 _historyStore.Save(History);
             }
         }
+        if (old is not null && old.State != fresh.State && old.State.IsActive() && fresh.State == JobState.Paused) Log(session, ActivityLog.Category.Print, "Print paused", name);
+        if (old is { State: JobState.Paused } && fresh.State is JobState.Printing or JobState.Restoring) Log(session, ActivityLog.Category.Print, "Print resumed", name);
+        foreach (var issue in fresh.Issues.Where(i => old is null || !old.Issues.Any(o => o.Id == i.Id)))
+            Log(session, ActivityLog.Category.Fault, "Fault reported", issue.MessageFor(_settings.Language), issue.Severity <= IssueSeverity.Serious);
         if (notify && old is not null && old.State is JobState.Printing or JobState.Preparing or JobState.Pausing && fresh.State == JobState.Paused && NotifyPaused)
             _notifier.Post(prefix + fresh.StateTitle, fresh.DetailText == fresh.StateTitle ? name : $"{name}: {fresh.DetailText}", $"pause.{serial}");
         if (notify && old is not null)
         {
             var freshIssues = fresh.Issues.Where(i => i.Severity <= IssueSeverity.Serious && !old.Issues.Any(o => o.Id == i.Id)).ToList();
-            if (freshIssues.FirstOrDefault() is { } issue && (NotifyFailed || NotifyPaused))
+            if ((NotifyFailed || NotifyPaused) && freshIssues.FirstOrDefault(i => Issues.Announce(serial, i, DateTime.UtcNow)) is { } issue)
             {
                 var language = _settings.Language;
                 var title = issue.DisplayCode is null

@@ -137,7 +137,9 @@ internal sealed class FlyoutWindow : Window
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var shift = new TranslateTransform(0, Native.TaskbarEdge() == Native.ABE_TOP ? -10 : 10);
         _frame.RenderTransform = shift;
-        shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, duration) { EasingFunction = ease });
+        var slide = new DoubleAnimation(0, duration) { EasingFunction = ease };
+        slide.Completed += (_, _) => _panel.FollowLayout();
+        shift.BeginAnimation(TranslateTransform.YProperty, slide);
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
     }
 
@@ -164,6 +166,8 @@ internal sealed class FlyoutWindow : Window
                 Shell.Quit(); e.Handled = true; break;
             case Key.R when ctrl:
                 Services.PrinterStore.Shared.Refresh(); e.Handled = true; break;
+            case Key.K when ctrl && PrinterStore.Shared.Current is { } camera:
+                HidePanel(); CameraWindow.Open(camera.Id); e.Handled = true; break;
             case Key.OemComma when ctrl:
                 Shell.ShowMainWindow(AppSection.Settings); e.Handled = true; break;
         }

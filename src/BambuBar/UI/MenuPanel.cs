@@ -31,6 +31,7 @@ public sealed class MenuPanel : ContentControl
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
     };
+    private readonly CameraPreview _camera;
     private (string? Serial, bool Fleet) _shownDetails;
     private bool _hasSelectedPrinter;
     /// <summary>Set by snapshots, which mustn't touch the setting.</summary>
@@ -39,12 +40,14 @@ public sealed class MenuPanel : ContentControl
     public MenuPanel(bool? showsAllOverride = null)
     {
         _showsAllOverride = showsAllOverride;
+        _camera = new CameraPreview(CameraView.Place.Panel, () => !Fleet) { Margin = new Thickness(HorizontalPadding, 0, HorizontalPadding, 0) };
         Focusable = false;
         Width = PanelWidth;
         _details.Content = new Live(DetailsKey, BuildDetails);
         _details.ScrollChanged += (_, _) => UpdateDetailsPadding();
         Content = Pad(Column(10,
             Pad(new Live(HeaderKey, Header), HorizontalPadding, 0, HorizontalPadding, 0),
+            _camera,
             Grow(_details),
             Pad(new Live(() => 0, Footer), HorizontalPadding, 0, HorizontalPadding, 0)),
             0, 12, 0, 12);
@@ -57,6 +60,9 @@ public sealed class MenuPanel : ContentControl
         if (_details.Padding.Right != right)
             _details.Padding = new Thickness(HorizontalPadding, 0, right, 0);
     }
+
+    /// <summary>After the panel slid into place.</summary>
+    public void FollowLayout() => _camera.FollowLayout();
 
     private bool ShowsAll
     {
@@ -85,7 +91,10 @@ public sealed class MenuPanel : ContentControl
     private object DetailsKey() => Fleet
         ? (true, Store.Toast, UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Store.Sessions.Count, Pages.FleetPage.Key())
         : (false, Store.SelectedSerial, Store.Current?.Status, Store.Phase, Store.ChamberLightOn, Store.Speed,
-            Store.Toast, UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Store.Sessions.Count, Store.Discovered.Count, Store.Config);
+            Store.Toast, UpdateChecker.Shared.Offered, UpdateDownload.Shared.Current, Store.Sessions.Count, Store.Discovered.Count, Store.Config,
+            (Store.ShowPrintControls, Shows(PrinterStore.PanelPart.Temperatures), Shows(PrinterStore.PanelPart.Filament), Shows(PrinterStore.PanelPart.Controls)));
+
+    private static bool Shows(PrinterStore.PanelPart part) => Store.PanelShows(part);
 
     private UIElement BuildDetails()
     {
@@ -106,9 +115,9 @@ public sealed class MenuPanel : ContentControl
         {
             rows.Add(JobHero(status, compact: true));
             if (status.MostSevereIssue is { } issue && issue.Severity <= IssueSeverity.Common) rows.Add(IssueBanner(issue));
-            rows.Add(Components.TemperatureGrid(Components.TemperatureTiles(status, Store.Config?.Model), 100));
-            if (status.Ams.Count > 0 || status.ExternalSpool?.IsLoaded == true) rows.Add(FilamentStrip(status));
-            if (status.State.CanControl()) rows.Add(PrintControls(status));
+            if (Shows(PrinterStore.PanelPart.Temperatures)) rows.Add(Components.TemperatureGrid(Components.TemperatureTiles(status, Store.Config?.Model), 100));
+            if (Shows(PrinterStore.PanelPart.Filament) && (status.Ams.Count > 0 || status.ExternalSpool?.IsLoaded == true)) rows.Add(FilamentStrip(status));
+            if (Shows(PrinterStore.PanelPart.Controls) && Store.ShowPrintControls && status.State.CanControl()) rows.Add(PrintControls(status));
         }
         else
         {

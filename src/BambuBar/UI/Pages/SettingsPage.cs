@@ -41,7 +41,9 @@ public sealed class SettingsPage : ContentControl
     private object Key() => (
         string.Join("|", Store.Sessions.Select(s => (s.Id, s.Config, s.ShortState, s.IsOnline, s.Phase).GetHashCode())),
         Store.SelectedSerial, Store.MenuBarSerial, Store.MenuBarSession?.Id, Store.MenuBarStyle, Store.LinkSummary,
-        Store.NotifyFinished, Store.NotifyFailed, Store.NotifyPaused, Store.NotifyStarted, Store.ConfirmStop, ExpiredCertificates.Accepted,
+        Store.ShowPrintControls, Theme.Mode, CameraPreview.IsOn(CameraView.Place.Panel),
+        (Store.PanelShows(PrinterStore.PanelPart.Temperatures), Store.PanelShows(PrinterStore.PanelPart.Filament), Store.PanelShows(PrinterStore.PanelPart.Controls)),
+        Store.ConfirmStop, ExpiredCertificates.Accepted,
         LoginItem.Shared.IsEnabled, LoginItem.Shared.DisabledBySystem, LoginItem.Shared.Error,
         Updates.State, UpdateDownload.Shared.Current, Updates.LastChecked is { } last ? Format.Relative(last) : null, Updates.ChecksAutomatically,
         _editingConnection, _checkingConnection, _name.Text, _host.Text.Length == 0, _code.Password.Length >= 4,
@@ -62,13 +64,14 @@ public sealed class SettingsPage : ContentControl
             Row(8, LanguageButton("Deutsch", "de"), LanguageButton("English", "en"), LanguageButton("中文", "zh"))));
         if (Store.Config is { } config) groups.Add(Printer(config));
         groups.Add(TrayGroup());
-        groups.Add(Group("Notifications", Icon.Bell,
-            Toggle("Print finished", Store.NotifyFinished, v => Store.NotifyFinished = v),
-            Toggle("Print failed, canceled or an error", Store.NotifyFailed, v => Store.NotifyFailed = v),
-            Toggle("Print paused (filament runout, user)", Store.NotifyPaused, v => Store.NotifyPaused = v),
-            Toggle("Print started", Store.NotifyStarted, v => Store.NotifyStarted = v),
-            Note("Notifications appear in Windows' notification center; click one to show that printer. Focus assist and Do Not Disturb can hold them back.")));
+        groups.Add(Group("Tray panel", Icon.Window,
+            PanelToggle("Temperatures", PrinterStore.PanelPart.Temperatures),
+            PanelToggle("Filament", PrinterStore.PanelPart.Filament),
+            PanelToggle("Controls", PrinterStore.PanelPart.Controls),
+            Toggle("Camera", CameraPreview.IsOn(CameraView.Place.Panel), v => CameraPreview.Set(CameraView.Place.Panel, v)),
+            Note("What the panel above the tray icon shows. The print and faults always appear. The camera streams only while the panel is open.")));
         groups.Add(Group("Controls", Icon.Sliders,
+            Toggle("Show pause, stop and speed", Store.ShowPrintControls, v => Store.ShowPrintControls = v),
             Toggle("Ask before stopping a print", Store.ConfirmStop, v => Store.ConfirmStop = v),
             Rich("Controls use the same LAN commands as Creality Print. A command is confirmed only after matching printer telemetry arrives.", 11.5, Theme.Secondary)));
         groups.Add(Group("Encrypted connection", Icon.Lock,
@@ -79,6 +82,9 @@ public sealed class SettingsPage : ContentControl
                 Live.Invalidate();
             }),
             Note(ExpiredNote)));
+        groups.Add(Group("Appearance", Icon.Sun,
+            Row(8, ModeButton("System", "system"), ModeButton("Light mode", "light"), ModeButton("Dark mode", "dark")),
+            Note("System follows Windows' app mode. The color theme below supplies the accents.")));
         groups.Add(ThemeGallery.Build());
         groups.Add(UpdatesGroup());
         groups.Add(Group("Desktop widgets", Icon.Widget,
@@ -86,6 +92,12 @@ public sealed class SettingsPage : ContentControl
                 Push("Show Widgets", () => Navigation.Shared.Section = AppSection.Widgets))));
         return Column(22, [.. groups]);
     }
+
+    private static FrameworkElement ModeButton(string title, string mode) =>
+        Push(title, () => Theme.SetMode(mode), accent: Theme.Mode == mode, small: true);
+
+    private static FrameworkElement PanelToggle(string title, PrinterStore.PanelPart part) =>
+        Toggle(title, Store.PanelShows(part), v => Store.SetPanelShows(part, v));
 
     private static FrameworkElement LanguageButton(string title, string language) =>
         Push(title, () => L10n.SetLanguage(language), accent: L10n.Language == language, small: true);

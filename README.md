@@ -8,7 +8,7 @@ the desktop – directly over your own network, no cloud account needed.
 >
 > 🇩🇪 **Deutsche Fassung:** [README.de.md](README.de.md)
 
-**Current version:** `1.6.0-de.3` (Creality Monitor 1.6.0 + German release 3) · Windows x64
+**Current version:** `1.6.0-de.4` (Creality Monitor 1.6.0 + German release 4) · Windows x64
 
 ---
 
@@ -21,6 +21,11 @@ the desktop – directly over your own network, no cloud account needed.
 | Filament | Remaining filament per CFS slot in percent, as reported by the printer |
 | History | “Recent prints” section with result, duration and time |
 | Updates | Installed copies download an update inside the app, verify its SHA-256 and start it after a question; portable copies open the release page |
+| Faults | Ignore a fault per printer, copy its code; the same fault is announced at most once in six hours |
+| Camera | Live picture on the Printer page and in the tray panel (off by default), `Ctrl+K` opens the window |
+| Activity | Connections, prints, faults and commands, with filter and export |
+| Setup | Search your own network for Creality printers |
+| Appearance | Light, dark or as Windows; transparent widgets; choose what the tray panel shows; hide pause and stop |
 | Usability | Widgets can be added without scrolling; printers and language come first in the settings |
 
 Full list of changes, origins and licenses (German): **[MOD_NOTICE.md](MOD_NOTICE.md)**
@@ -29,7 +34,7 @@ Full list of changes, origins and licenses (German): **[MOD_NOTICE.md](MOD_NOTIC
 
 ## Installation
 
-1. Download **`CrealityMonitor_1.6.0-de.3_Setup.exe`** from [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) and run it.
+1. Download **`CrealityMonitor_1.6.0-de.4_Setup.exe`** from [Releases](https://github.com/R0g3rT/CrealityMonitor-DE/releases) and run it.
    Alternatively use the portable ZIP: unpack anywhere and start `CrealityMonitor.exe`.
 2. The installer is not code-signed. If Windows SmartScreen shows a warning: **More info → Run anyway**.
 3. It installs to `Program Files\Creality Monitor Deutsch` with its own start-menu entry and uninstaller.

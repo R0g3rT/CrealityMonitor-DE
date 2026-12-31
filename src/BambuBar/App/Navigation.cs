@@ -3,17 +3,20 @@ using BambuBar.UI;
 
 namespace BambuBar.App;
 
-public enum AppSection { Fleet, Overview, Filament, Widgets, Settings, About }
+public enum AppSection { Fleet, Overview, Filament, Activity, Widgets, Notifications, Settings, About }
 
 public static class AppSections
 {
-    public static readonly AppSection[] All = [AppSection.Fleet, AppSection.Overview, AppSection.Filament, AppSection.Widgets, AppSection.Settings, AppSection.About];
+    public static readonly AppSection[] All = [AppSection.Fleet, AppSection.Overview, AppSection.Filament, AppSection.Activity,
+        AppSection.Widgets, AppSection.Notifications, AppSection.Settings, AppSection.About];
 
     public static string Title(this AppSection section) => section switch
     {
         AppSection.Fleet => "All Printers",
         AppSection.Overview => "Printer",
         AppSection.Filament => "Filament",
+        AppSection.Activity => "Activity",
+        AppSection.Notifications => "Notifications",
         AppSection.Widgets => "Widgets",
         AppSection.Settings => "Settings",
         _ => "About",
@@ -24,6 +27,8 @@ public static class AppSections
         AppSection.Fleet => UI.Icon.Grid,
         AppSection.Overview => UI.Icon.Printer,
         AppSection.Filament => UI.Icon.Spool,
+        AppSection.Activity => UI.Icon.Clock,
+        AppSection.Notifications => UI.Icon.Bell,
         AppSection.Widgets => UI.Icon.Widget,
         AppSection.Settings => UI.Icon.Settings,
         _ => UI.Icon.Info,

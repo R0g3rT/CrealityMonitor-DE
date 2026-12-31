@@ -28,6 +28,8 @@ internal sealed class MainWindow : Window
     private readonly OverviewPage _overview = new();
     private readonly SetupPage _setup = new();
     private readonly FilamentPageHost _filament = new();
+    private readonly ActivityPage _activity = new();
+    private readonly NotificationsPage _notifications = new();
     private readonly WidgetsPage _widgets = new();
     private readonly SettingsPage _settings = new();
     private readonly AboutPage _about = new();
@@ -157,6 +159,8 @@ internal sealed class MainWindow : Window
         AppSection.Fleet => Store.HasMultiplePrinters ? _fleet : Store.IsConfigured ? _overview : _setup,
         AppSection.Overview => Store.IsConfigured && !adding ? _overview : _setup,
         AppSection.Filament => _filament,
+        AppSection.Activity => _activity,
+        AppSection.Notifications => _notifications,
         AppSection.Widgets => _widgets,
         AppSection.Settings => _settings,
         _ => _about,
@@ -386,6 +390,7 @@ internal sealed class MainWindow : Window
         else if (digit >= 1 && digit <= sections.Count) Navigation.Section = sections[digit - 1];
         else if (e.Key == Key.R) Store.Refresh();
         else if (e.Key == Key.L && Store.IsOnline && Store.Status?.ChamberLightOn is not null) Store.ToggleLight();
+        else if (e.Key == Key.K && Store.Current is { } camera) CameraWindow.Open(camera.Id);
         else if (e.Key == Key.OemComma) Navigation.Section = AppSection.Settings;
         else if (e.Key == Key.W) Close();
         else return;

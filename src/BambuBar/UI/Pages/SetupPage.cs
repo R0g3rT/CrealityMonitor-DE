@@ -18,13 +18,15 @@ public sealed class SetupPage : ContentControl
     private bool _busy;
     private bool _suggestedName;
     private bool _expired;
+    private int? _scanPercent;
+    private NetworkScan.Result? _scan;
     private CancellationTokenSource? _pending;
     private bool UsesWss => Store.SlicerPrinterAt(_host.Text)?.SecureConnection == true ||
         _host.Text.Trim().StartsWith("wss://", StringComparison.OrdinalIgnoreCase);
     private string _message = "Enter the printer IP, or pick a device saved in Creality Print. No cloud account is required.";
     public SetupPage()
     {
-        Content = new Live(() => (_busy, _expired, _message, Store.SlicerPrinters, Store.Discovered.Count, Store.IsConfigured, UsesWss), Build);
+        Content = new Live(() => (_busy, _expired, _message, _scanPercent, _scan, Store.SlicerPrinters, Store.Discovered.Count, Store.IsConfigured, UsesWss), Build);
         _host.TextChanged += (_, _) => Live.Invalidate();
         _name.TextChanged += (_, _) => _suggestedName = false;
         _host.KeyDown += (_,e) => { if(e.Key == System.Windows.Input.Key.Enter) Connect(); };
@@ -44,6 +46,7 @@ public sealed class SetupPage : ContentControl
                 Row(8, Push("Accept and connect", () => { ExpiredCertificates.Accepted = true; Connect(); }, accent: true), Spacer())), 16, 14) : null,
             SectionLabel("1  Choose a printer"),
             Row(10,Push("Refresh list",Store.ReloadSlicerPrinters),Push("Import Creality settings…",Import)),
+            Row(10, Push(_scanPercent is { } percent ? $"Searching… {percent}%" : "Search the network", Scan), Grow(Text("The search asks the addresses in your own network for Creality printers. It takes a few seconds.", 11.5, color: Theme.Secondary, wrap: true))),
         };
         var devices = new StackPanel();
         foreach(var p in Store.SlicerPrinters.Where(p=>Store.Session(p.Serial) is null))
@@ -56,6 +59,12 @@ public sealed class SetupPage : ContentControl
             var row = Panel(Row(10, cover, Grow(details), notice), 12, 8);
             devices.Children.Add(Button(row, () => Pick(p.Host!, p.DisplayName, p.Name is null)).WithMargin(0,0,0,6));
         }
+        foreach (var d in Store.Discovered.Where(d => Store.Session(d.Serial) is null && Store.SlicerPrinter(d.Serial) is null && Store.SlicerPrinterAt(d.Host) is null))
+            devices.Children.Add(FoundRow(d.Name, d.ModelName, d.Host, d.SecureConnection ? "WSS · Encrypted" : null));
+        foreach (var host in (_scan?.Expired ?? []).Where(h => Store.SlicerPrinterAt(h) is null))
+            devices.Children.Add(FoundRow(L10n.T("Creality printer"), null, host, "Certificate expired"));
+        if (_scan is { } scan && _scanPercent is null && scan.Printers.Count + scan.Expired.Count == 0)
+            rows.Add(Text("No printer answered in your network. Is it switched on and in the same network as this PC?", 12, color: Theme.Secondary, wrap: true));
         if (devices.Children.Count > 0) rows.Add(new ScrollViewer { Content=devices, MaxHeight=190, VerticalScrollBarVisibility=ScrollBarVisibility.Auto, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled });
         if (Store.ReadySlicerPrinters.Count > 1)
         {
@@ -76,6 +85,29 @@ public sealed class SetupPage : ContentControl
         AllowDrop=true;
         Drop -= OnDrop; Drop += OnDrop;
         return Column(16,[..rows]);
+    }
+    private FrameworkElement FoundRow(string name, string? model, string host, string? notice)
+    {
+        var details = Column(3, Text(name, 12.5, Semibold, raw: true), Text(model is null || model == name ? host : $"{host} · {model}", 11.5, color: Theme.Secondary));
+        var row = Panel(Row(10, new CrealityCoverView(model, 52, 48), Grow(details), notice is null ? null : Text(notice, 12, Semibold, Theme.Secondary)), 12, 8);
+        return Button(row, () => Pick(host, model is null ? "" : name)).WithMargin(0, 0, 0, 6);
+    }
+    private async void Scan()
+    {
+        if (_scanPercent is not null || _busy) return;
+        _scanPercent = 0;
+        _scan = null;
+        Live.Invalidate();
+        try
+        {
+            _scan = await Store.ScanNetwork(p =>
+            {
+                // Few steps: each one rebuilds the page.
+                if (_scanPercent is { } shown && p / 10 != shown / 10) { _scanPercent = p / 10 * 10; Live.Invalidate(); }
+            });
+        }
+        catch (Exception e) when (e is System.Net.NetworkInformation.NetworkInformationException or OperationCanceledException) { _message = $"Connection failed: {e.Message}"; }
+        finally { _scanPercent = null; Live.Invalidate(); }
     }
     private void Pick(string host, string name, bool suggested = true)
     {

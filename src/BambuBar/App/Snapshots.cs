@@ -131,7 +131,7 @@ internal static class Snapshots
                     if (!BambuBar.Platform.Native.IsWindows11)
                     {
                         var caption = Walk(window).OfType<DockPanel>().Single(panel => panel.Name == "ThemedCaption");
-                        var expected = SystemParameters.HighContrast ? SystemColors.WindowColor : theme.IsDark ? Colors.Black : Colors.White;
+                        var expected = SystemParameters.HighContrast ? SystemColors.WindowColor : Theme.Dark ? Colors.Black : Colors.White;
                         Check(caption.Background is SolidColorBrush brush && brush.Color == expected,
                             "Windows 10 caption updates before render: " + theme.Id);
                     }
@@ -631,6 +631,14 @@ internal static class Snapshots
             }
             UpdateDownload.Shared.ShowDemo(new UpdateDownload.Step.Idle());
 
+            // A fault with its actions, and the other appearance (light or dark) of a card.
+            var fault = new PrinterIssue("DEMO", IssueSeverity.Serious, "Demo: material slot 4 needs filament. Insert a spool to continue.", null) { DisplayCode = "FR2845" };
+            written.Add(await Render(Card(new Border { Width = 356, Child = PanelViews.IssueBanner(fault) }, Theme.FlyoutColor), Path.Combine(dir, $"issue-{suffix}.png")));
+            var opposite = !Theme.Dark;
+            using (Theme.Override(opposite))
+                if (store.Status is { } shown)
+                    written.Add(await Render(Card(new Border { Width = 640, Padding = new Thickness(16), Child = PanelViews.JobHero(shown, compact: false) }, Theme.WindowColor), Path.Combine(dir, $"job-{(opposite ? "dark" : "light")}.png")));
+
             // The three widgets on a wallpaper.
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24) };
             foreach (var size in Enum.GetValues<WidgetSize>())
@@ -652,7 +660,8 @@ internal static class Snapshots
             window.Show();
             var pages = new List<(string Name, AppSection Section, bool Adding)>();
             if (store.HasMultiplePrinters) pages.Add(("fleet", AppSection.Fleet, false));
-            pages.AddRange([("printer", AppSection.Overview, false), ("filament", AppSection.Filament, false), ("widgets", AppSection.Widgets, false),
+            pages.AddRange([("printer", AppSection.Overview, false), ("filament", AppSection.Filament, false), ("activity", AppSection.Activity, false),
+                ("widgets", AppSection.Widgets, false), ("notifications", AppSection.Notifications, false),
                 ("settings", AppSection.Settings, false), ("about", AppSection.About, false), ("add-printer", AppSection.Overview, true)]);
             foreach (var (name, section, adding) in pages)
             {
@@ -660,7 +669,7 @@ internal static class Snapshots
                 Navigation.Shared.AddingPrinter = adding;
                 await Settle();
                 written.Add(await RenderWindow(window, Path.Combine(dir, $"window-{name}-{suffix}.png")));
-                if (name is not ("printer" or "settings")) continue;
+                if (name is not ("printer" or "settings" or "widgets")) continue;
                 window.ScrollToEnd();
                 await Settle();
                 written.Add(await RenderWindow(window, Path.Combine(dir, $"window-{name}-end-{suffix}.png")));

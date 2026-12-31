@@ -100,11 +100,11 @@ public static class WidgetViews
     };
 
     /// <summary>The widget with its chrome: rounded dark backdrop, hairline and padding, at its natural size.</summary>
-    public static Border Framed(WidgetSize size, SharedSnapshot snapshot, DateTime date, bool shadow = true)
+    public static Border Framed(WidgetSize size, SharedSnapshot snapshot, DateTime date, bool shadow = true, double opacity = 1)
     {
         using var dark = Theme.Override(true);
         var frame = size.FrameSize();
-        var backdrop = new SolidColorBrush(Theme.WindowColor);
+        var backdrop = new SolidColorBrush(Theme.WindowColor.WithOpacity(opacity));
         backdrop.Freeze();
         var card = new Border
         {
@@ -121,7 +121,8 @@ public static class WidgetViews
         // The shadow goes on a frame around the card: on the card itself, its rectangular clip would cut the shadow
         // off at the card's bounds, leaving it only in the corners outside the rounding.
         var frameBorder = new Border { Width = frame.Width, Height = frame.Height, Child = card };
-        if (shadow) frameBorder.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 4, Direction = 270, Opacity = 0.25 };
+        // Through a see-through card its own shadow would darken it again.
+        if (shadow && opacity >= 1) frameBorder.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 4, Direction = 270, Opacity = 0.25 };
         return frameBorder;
     }
 

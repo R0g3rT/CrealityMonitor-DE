@@ -1,6 +1,6 @@
 # Creality Monitor – deutsche Fassung (inoffiziell)
 
-**Version:** `1.6.0-de.3` = Creality Monitor 1.6.0 + deutscher Stand 3
+**Version:** `1.6.0-de.4` = Creality Monitor 1.6.0 + deutscher Stand 4
 **Gepflegt von:** R0g3rT
 **Lizenz:** MIT (wie Creality Monitor und Bambu Bar)
 
@@ -9,7 +9,7 @@ deutsche Oberfläche und behebt einige Schwächen des Originals.
 
 ## Versionsschema
 
-`<Creality-Version>-de.<Nummer>`, z. B. `1.6.0-de.3`. Die Nummer steigt bei jeder neuen Fassung.
+`<Creality-Version>-de.<Nummer>`, z. B. `1.6.0-de.4`. Die Nummer steigt bei jeder neuen Fassung.
 Beides steht in `Directory.Build.props`; Programm und Installer lesen es von dort.
 
 ## Worauf die Fassung aufbaut
@@ -32,6 +32,12 @@ Weitere Bestandteile (.NET, WebView2, go2rtc, Windows Toolkit) mit ihren Lizenze
 - Update-Suche: im Original fest auf „Fehler“ gestellt, sucht jetzt nach neuen Versionen dieser Fassung auf GitHub
 - Direkt-Update: lädt das Setup aus dem Release dieser Fassung, vergleicht Größe und SHA256 mit den Angaben von GitHub und startet es nach Rückfrage (`UpdateDownload.cs`, `UpdateFlow.cs`)
 - Programmsymbol mit Eckband „MOD“ (`tools/mod/make_icon.py`), Hinweis „Inoffizielle Mod von R0g3rT · nicht von Creality“ auf der Info-Seite
+- Fehler je Drucker ignorieren, Code kopieren, Meldung höchstens alle sechs Stunden (`IssueRules.cs`); eigene Seite „Benachrichtigungen“
+- Seite „Aktivität“ (`ActivityLog.cs`): nur im Arbeitsspeicher, Export ohne Netzwerkadressen
+- Netzwerksuche (`NetworkScan.cs`): nur auf Knopfdruck, nur private Adressen im eigenen /24-Netz, nur lesend
+- Kamera auf der Druckerseite und im Tray-Fenster (`CameraView.cs`, `CameraPreview.cs`), ab Werk aus; je Drucker läuft nur ein Bild
+- Hell/Dunkel/System, Transparenz der Widgets, Inhalt des Tray-Fensters, Druckbefehle ausblendbar
+- Ideen dafür aus Bambu Bar 3.2.2 (MIT), eigene Umsetzung für diese Fassung
 - Firmware-Version aus `DWIN sw ver`, wenn `printer sw ver` leer ist
 - Beschädigte `settings.json` wird als `settings.json.damaged` gesichert statt überschrieben
 - Widgets-Seite: Knöpfe zum Hinzufügen oben; Einstellungen: Drucker und Sprache vor den Farbthemen
